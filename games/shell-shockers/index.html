@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shell Shockers</title>
+    <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+    <link rel="stylesheet" href="/fonts/site.css">
+    <!-- Shell Shockers is an online game by Blue Wizard Digital. It runs from shellshock.io inside the
+         frame below: accounts, progress and updates are theirs, so this page keeps no saves. -->
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #050b14;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        .bar {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 44px;
+            padding: 0 16px;
+            font: 400 14px/1 "Schibsted Grotesk", system-ui, sans-serif;
+        }
+        .bar a {
+            display: inline-flex;
+            align-items: center;
+            height: 44px;
+            color: #7f8c9c;
+            text-decoration: none;
+            transition: color .15s;
+        }
+        .bar a:hover { color: #eef2f6; }
+        .bar a:focus-visible { outline: 2px solid #b7a6ff; outline-offset: 2px; }
+        #game {
+            flex: 1 1 auto;
+            display: block;
+            width: 100%;
+            border: 0;
+            background: #000;
+        }
+        /* the link the loading screen shows if the frame never loads */
+        #gl-loader a.gl-retry {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 10px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <script src="/games/shared/loader.js?v=8"></script>
+    <script>
+        var gameLoader = GameLoader({ title: "Shell Shockers", note: "The game runs from shellshock.io. Sign in there to keep your eggs and items." });
+        gameLoader.starting("Connecting to shellshock.io");
+    </script>
+    <nav class="bar" aria-label="Game">
+        <a href="/games">← Arcade</a>
+        <a href="https://shellshock.io/" target="_blank" rel="noopener">Open on shellshock.io ↗</a>
+    </nav>
+    <iframe id="game" title="Shell Shockers" src="https://shellshock.io/"
+        allow="fullscreen; gamepad; autoplay; clipboard-write" allowfullscreen></iframe>
+    <script>
+        // If the frame has not loaded after 25 seconds (shellshock.io down, or it stopped allowing other
+        // sites to show it), offer to play on shellshock.io instead.
+        var frame = document.getElementById("game");
+        var fallback = setTimeout(function () {
+            gameLoader.fail("shellshock.io did not load here. It may be down, or it may no longer allow other sites to show it.");
+            var retry = document.querySelector("#gl-loader .gl-retry");
+            if (!retry) return;
+            var link = document.createElement("a");
+            link.className = "gl-retry";
+            link.href = "https://shellshock.io/";
+            link.textContent = "Play on shellshock.io";
+            retry.after(link);
+        }, 25000);
+        frame.addEventListener("load", function () {
+            clearTimeout(fallback);
+            gameLoader.done();
+            frame.focus();
+        });
+    </script>
+</body>
+
+</html>
