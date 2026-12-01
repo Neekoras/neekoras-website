@@ -17,6 +17,10 @@
  * brand new browser from filling the cloud list with empty saves.
  */
 (function () {
+  // Lucide icons (lucide.dev): the cloud on the button and toasts, the check on save toasts.
+  const ICON_CLOUD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+  const ICON_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICON_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
   const CFG = window.UNITY_CLOUDSAVE || {};
   if (!CFG.slug || !/^[0-9a-f]{32}$/.test(CFG.dir || "")) { console.warn("[cloudsave] UNITY_CLOUDSAVE is missing slug or dir"); return; }
   const API = "/games/" + CFG.slug + "/api";
@@ -465,7 +469,7 @@
       el.setAttribute("role", "status");
       document.body.appendChild(el);
     }
-    el.innerHTML = '<span class="cs-check">' + (opts.icon || "&#10003;") + '</span> ' + text;
+    el.innerHTML = '<span class="cs-check">' + (opts.icon || ICON_CHECK) + '</span> ' + text;
     el.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), opts.ms || 3500);
@@ -505,7 +509,7 @@
     @keyframes cs-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
     #cloudsave-panel * { box-sizing: border-box; text-align: left; }
     #cloudsave-panel .cs-home { display: inline-flex; align-items: center; min-height: 34px; color: #7f8c9c; text-decoration: none;
-      font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; transition: color .15s ease; }
+      font: 500 13px/1 "Schibsted Grotesk", system-ui, sans-serif; transition: color .15s ease; }
     #cloudsave-panel .cs-home:hover { color: #eef2f6; }
     #cloudsave-panel h3 { margin: 0 0 2px; padding: 0; font: 700 15px/1.2 "Schibsted Grotesk", system-ui, sans-serif;
       letter-spacing: -.01em; color: #eef2f6; text-transform: none; }
@@ -530,8 +534,8 @@
     #cloudsave-panel .cs-row button:last-child { width: 32px; padding: 0; font-size: 14px; }
     #cloudsave-panel .cs-empty { color: #7f8c9c; padding: 10px 0 4px; font-size: 12px; }
     #cloudsave-panel #cloudsave-code { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(238, 242, 246, .07); }
-    #cloudsave-panel .cs-code-head { font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em;
-      text-transform: uppercase; color: #9aa6b4; margin-bottom: 6px; }
+    #cloudsave-panel .cs-code-head { font: 500 13px/1.3 "Schibsted Grotesk", system-ui, sans-serif;
+      color: #9aa6b4; margin-bottom: 6px; }
     #cloudsave-panel .cs-code-hint { color: #7f8c9c; font-size: 12px; line-height: 1.5; margin-bottom: 10px; }
     #cloudsave-panel .cs-code-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
     #cloudsave-panel .cs-code-row code { flex: 1; min-width: 0; font: 400 11px/1.4 "IBM Plex Mono", ui-monospace, monospace;
@@ -555,6 +559,9 @@
     /* the panel already shows the save status, so a toast would only cover it */
     #cloudsave-panel[style*="block"] ~ #cloudsave-toast { opacity: 0; }
     #cloudsave-toast .cs-check { color: #b7a6ff; font-weight: 700; margin-right: 2px; }
+    #cloudsave-toast .cs-check svg { width: 15px; height: 15px; vertical-align: -2px; }
+    #cloudsave-btn svg { width: 20px; height: 20px; }
+    #cloudsave-panel button svg { width: 16px; height: 16px; display: block; }
     @keyframes cs-pulse {
       0% { box-shadow: 0 0 0 0 #b7a6ffb0; }
       100% { box-shadow: 0 0 0 14px #b7a6ff00; }
@@ -627,7 +634,7 @@
         rBtn.textContent = "Restore";
         rBtn.onclick = () => restore(s.name).catch((e) => alert("Restore failed: " + e.message));
         const dBtn = document.createElement("button");
-        dBtn.textContent = "⤓";
+        dBtn.innerHTML = ICON_DOWNLOAD;
         dBtn.title = "Download to computer";
         dBtn.setAttribute("aria-label", "Download to computer");
         dBtn.onclick = () => { location.href = `${API}/saves/${s.name}?u=${viewUID}`; };
@@ -651,7 +658,7 @@
     btn.id = "cloudsave-btn";
     btn.title = "Cloud saves";
     btn.setAttribute("aria-label", "Cloud saves");
-    btn.textContent = "☁";
+    btn.innerHTML = ICON_CLOUD;
     const panel = document.createElement("div");
     panel.id = "cloudsave-panel";
     panel.innerHTML = '<a class="cs-home" href="/games">← Arcade</a><h3>Cloud saves</h3><div class="cs-status" id="cloudsave-status">cloud: waiting for game</div>' +
@@ -684,7 +691,7 @@
     }, true);
     setInterval(() => { if (panelOpen) updateSyncInfo(); }, 5000);
     document.body.append(btn, panel);
-    setTimeout(() => toast("Your progress saves to the cloud automatically", { icon: "&#9729;", ms: 5500 }), 1500);
+    setTimeout(() => toast("Your progress saves to the cloud automatically", { icon: ICON_CLOUD, ms: 5500 }), 1500);
     statusEl = document.getElementById("cloudsave-status");
     document.getElementById("cloudsave-now").onclick = async () => {
       const b = document.getElementById("cloudsave-now");
@@ -754,7 +761,7 @@
       const cv = document.getElementById("cloudsave-code-val");
       if (cv) cv.textContent = UID;
       setStatus("cloud: code restored from file");
-      toast("Save code restored. Click Restore on a save to load it.", { icon: "&#9729;", ms: 7000 });
+      toast("Save code restored. Click Restore on a save to load it.", { icon: ICON_CLOUD, ms: 7000 });
       refreshList();
     };
   }

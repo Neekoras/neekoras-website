@@ -63,6 +63,7 @@ window.lakeScene = ({ canvas: cv, host: hero, name, count: tag, rays: wantRays =
   for (const k of KIND) for (const n in k) k[n] = rgb(k[n]);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
+  let txt = null; // where the hero text sits, in scene pixels, when the rays have room to swim beside it
   let W = 0, H = 0, img, buf, gw = 0, gh = 0, cur, prev, rays = [], mouse = null, last = 0, acc = 0, raf = 0, visible = true;
   let scene, skyM, shore = 0, skyTop = 36, peak = 0, top, stars = [], falls = [], mist = [], fallAcc = 0, mistAcc = 0;
   let surge = 0, flow = 0, lastY = scrollY; // surge: how hard the page is being scrolled, 0 to 1
@@ -124,6 +125,12 @@ window.lakeScene = ({ canvas: cv, host: hero, name, count: tag, rays: wantRays =
   function build() {
     theme();
     const hr = hero.getBoundingClientRect(), nameTop = (name.getBoundingClientRect().top - hr.top - 28) / S;
+    // The rays keep to the water beside the name and intro, so they never swim across the words. A range over
+    // the text block measures the lines themselves, not the full-width boxes around them. On a narrow screen
+    // the text fills the lake, so there they swim as before.
+    const range = document.createRange(); range.selectNodeContents(name.parentElement);
+    const tr = range.getBoundingClientRect(), x1 = (tr.right - hr.left) / S + 16;
+    txt = W - x1 >= 140 ? { x1, y0: (tr.top - hr.top) / S - 16, y1: (tr.bottom - hr.top) / S + 16 } : null;
     shore = Math.round(clamp(Math.min(H * 0.46, nameTop), H * 0.24, H * 0.5)); // the shore line sits just above the name
     scene = new Uint32Array(W * H); skyM = new Uint8Array(W * H).fill(1, 0, shore * W); top = new Int16Array(W).fill(shore);
     const paint = (i, c) => { scene[i] = c; skyM[i] = 0; };
@@ -267,7 +274,7 @@ window.lakeScene = ({ canvas: cv, host: hero, name, count: tag, rays: wantRays =
         cx: W * (0.3 + 0.4 * ((i * 0.37) % 1)), cy: shore + (H - shore) * (0.36 + 0.34 * ((i * 0.61) % 1)), ax: W * 0.32, ay: (H - shore) * 0.3,
         vx: 0, vy: 0, fl: i * 1.3, wake: 0 };
       const e = i % 4; // each comes in from a different edge
-      f.x = e === 0 ? -45 : e === 1 ? W + 45 : Math.random() * W; f.y = e > 1 ? H + 45 : shore + 30 + Math.random() * (H - shore - 30);
+      f.x = e === 0 ? (txt ? W + 45 : -45) : e === 1 ? W + 45 : txt ? txt.x1 + Math.random() * (W - txt.x1) : Math.random() * W; f.y = e > 1 ? H + 45 : shore + 30 + Math.random() * (H - shore - 30);
       if (reduce) { const t = goal(f); f.x = t.x; f.y = t.y; }
       f.hd = Math.atan2(H / 2 - f.y, W / 2 - f.x);
       f.tail = Array.from({ length: TAIL }, (_, j) => ({ x: f.x - Math.cos(f.hd) * (6 * f.sz + j * 3), y: f.y - Math.sin(f.hd) * (6 * f.sz + j * 3) }));
@@ -278,7 +285,8 @@ window.lakeScene = ({ canvas: cv, host: hero, name, count: tag, rays: wantRays =
     clamp(shore + (H - shore) * (o.fy + 0.16 * Math.cos(0.8 * s + o.ph) + 0.07 * Math.sin(1.9 * s + o.ph)), shore + 14, H - 8)];
   const dab = (x, y, c, a) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) { const p = y * W + x; buf[p] = a < 1 ? mix(buf[p], c, a) : c; } };
   const goal = (f) => ({
-    x: clamp(f.cx + f.ax * Math.sin(f.s + f.ph) + f.ax * 0.33 * Math.sin(2.7 * f.s + f.ph + 1.3), 24, W - 24),
+    x: txt ? txt.x1 + 14 * f.sz + (clamp(f.cx + f.ax * Math.sin(f.s + f.ph) + f.ax * 0.33 * Math.sin(2.7 * f.s + f.ph + 1.3), 24, W - 24) / W) * (W - 24 - txt.x1 - 14 * f.sz)
+      : clamp(f.cx + f.ax * Math.sin(f.s + f.ph) + f.ax * 0.33 * Math.sin(2.7 * f.s + f.ph + 1.3), 24, W - 24),
     y: clamp(f.cy + f.ay * Math.cos(0.9 * f.s + f.ph) + f.ay * 0.42 * Math.sin(1.6 * f.s + f.ph + 0.5), shore + 26, H - 24),
   });
   /* Santa's route is a chain of legs, measured in pixels flown so the team can follow it in file.
