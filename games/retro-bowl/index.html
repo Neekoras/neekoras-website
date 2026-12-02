@@ -21,6 +21,10 @@
       -ms-touch-action: none;
       touch-action: none;
       outline: none;
+      /* The game stops shrinking at 480px wide, which overflows a phone held upright. */
+      max-width: 100vw;
+      max-height: 100vh;
+      height: auto !important;
     }
   </style>
 </head>
