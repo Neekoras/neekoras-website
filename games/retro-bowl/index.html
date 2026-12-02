@@ -24,6 +24,11 @@
     }
     /* The game stops shrinking at 480px wide, and scaling the canvas with CSS breaks where taps
        land, so a phone held upright gets asked to turn sideways instead. */
+    /* Retro Bowl puts CONTINUE in the bottom-right corner of nearly every screen, so the cloud-save
+       button, panel and toasts move to the top-right. "html body" outranks cloudsave.js's own styles. */
+    html body #cloudsave-btn { top: 14px; bottom: auto; }
+    html body #cloudsave-panel { top: 64px; bottom: auto; transform-origin: top right; }
+    html body #cloudsave-toast { top: 64px; bottom: auto; }
     #rotate { display: none; }
     @media (orientation: portrait) and (max-width: 600px) {
       #rotate {
