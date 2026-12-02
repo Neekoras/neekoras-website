@@ -54,7 +54,9 @@
         '<div class="cs-report-msg" role="status" aria-live="polite"></div>';
       box.appendChild(form);
       const text = form.querySelector("textarea"), msg = form.querySelector(".cs-report-msg"), send = form.querySelector('[type="submit"]');
-      text.focus();
+      // the panel scrolls; bring the whole form (with its Send button) into view
+      text.focus({ preventScroll: true });
+      form.scrollIntoView({ block: "nearest" });
       const close = () => { form.remove(); open.hidden = false; open.focus(); };
       form.querySelector(".cs-report-cancel").onclick = close;
       // keys typed here belong to the form, not to the game underneath
