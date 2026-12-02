@@ -21,16 +21,29 @@
       -ms-touch-action: none;
       touch-action: none;
       outline: none;
-      /* The game stops shrinking at 480px wide, which overflows a phone held upright. */
-      max-width: 100vw;
-      max-height: 100vh;
-      height: auto !important;
+    }
+    /* The game stops shrinking at 480px wide, and scaling the canvas with CSS breaks where taps
+       land, so a phone held upright gets asked to turn sideways instead. */
+    #rotate { display: none; }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #rotate {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        position: fixed; inset: 0; z-index: 10; padding: 24px; text-align: center;
+        background: #000; color: #eef2f6;
+        font: 500 17px/1.4 system-ui, -apple-system, sans-serif;
+      }
+      #rotate svg { width: 48px; height: 48px; }
     }
   </style>
 </head>
 <body>
   <div class="gm4html5_div_class" id="gm4html5_div_id">
     <canvas id="canvas" width="853" height="480" tabindex="0">Your browser doesn't support HTML5 canvas.</canvas>
+  </div>
+  <div id="rotate" role="status">
+    <!-- Lucide "smartphone" icon, turned sideways -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(90deg)"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+    <p style="margin:0">Turn your phone sideways to play Retro Bowl.</p>
   </div>
   <script>
     // Assets live in assets/ (not the export's default html5game/): Cloudflare had cached 404s for
