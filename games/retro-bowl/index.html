@@ -29,15 +29,15 @@
     <canvas id="canvas" width="853" height="480" tabindex="0">Your browser doesn't support HTML5 canvas.</canvas>
   </div>
   <script>
-    // Assets live in data/ (not the export's default html5game/): Cloudflare had cached 404s for
-    // html5game/ paths from an earlier incomplete build. Bump ?v= on RetroBowl.js after replacing it.
-    var g_GameMakerHTML5Dir = "data/";
+    // Assets live in assets/ (not the export's default html5game/): Cloudflare had cached 404s for
+    // html5game/ paths from an earlier incomplete build. Request nothing here before it is on the server: Cloudflare caches 404s for 4 hours.
+    var g_GameMakerHTML5Dir = "assets/";
     // Poki builds call PokiSDK when it exists; without it the game runs with no ads.
     window.PokiSDK = null;
     window.PokiSDK_OK = false;
     window.PokiSDK_loadState = 0;
   </script>
-  <script src="data/RetroBowl.js?v=1"></script>
+  <script src="assets/RetroBowl.js?v=1"></script>
   <script>window.addEventListener("load", function () { GameMaker_Init(); });</script>
 </body>
 </html>
