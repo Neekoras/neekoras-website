@@ -14,7 +14,9 @@
   const ICON_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const ICON_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
   const API = "https://neekoras.com/games/retro-bowl/api";
-  const POLL_MS = 30000; // fallback only; the put hook below is the real trigger
+  // The GameMaker runner writes files with window.localStorage[key] = value, which skips the
+  // setItem hook below, so this poll is what notices a save. Hashing the ~200 KB save is cheap.
+  const POLL_MS = 5000;
   const DEBOUNCE_MS = 1500;
 
   // ---- anonymous per-browser identity ----
