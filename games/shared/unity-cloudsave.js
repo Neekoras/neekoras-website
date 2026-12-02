@@ -202,8 +202,10 @@
     return out;
   }
   // Unity rewrites its "unity.*" values on every launch, so they don't count as a change (they are
-  // still saved with everything else).
-  const gameEntries = (prefs) => prefs.filter(([k]) => !k.startsWith("unity.")).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  // still saved with everything else). A game can list more such keys in UNITY_CLOUDSAVE.ignoreKeys, such as a
+  // counter it bumps after every round; those are saved too, they just don't start an upload on their own.
+  const IGNORE = new Set(CFG.ignoreKeys || []);
+  const gameEntries = (prefs) => prefs.filter(([k]) => !k.startsWith("unity.") && !IGNORE.has(k)).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   // Whether a save is worth uploading on its own. Once this browser has uploaded, any change is.
   // Before that, only a save that differs from the first-run defaults is (see the top of this file).
   function worthUploading(hash) {
