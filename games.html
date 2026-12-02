@@ -414,6 +414,8 @@ h1,h2{text-wrap:balance}
     <input id="ask-game" name="game" maxlength="80" autocomplete="off" placeholder="Terraria, Hades, Minecraft…" aria-describedby="ask-msg" required>
     <label for="ask-note">Anything else? (optional)</label>
     <textarea id="ask-note" name="note" maxlength="400" placeholder="Why you want it, or a link to it…"></textarea>
+    <label for="ask-name">Your name (optional)</label>
+    <input id="ask-name" name="name" maxlength="40" autocomplete="nickname" placeholder="So I know who asked">
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="row">
       <button type="submit">Send request</button>
@@ -485,7 +487,7 @@ h1,h2{text-wrap:balance}
     if(g.length<2){game.removeAttribute('aria-invalid');void game.offsetWidth;game.setAttribute('aria-invalid','true');say('Type the name of a game first.','err');game.focus();return}
     btn.disabled=true;say('Sending…');
     fetch('/games/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({game:g,note:f.note.value.trim(),website:f.website.value})})
+      body:JSON.stringify({game:g,note:f.note.value.trim(),name:f.elements.name.value.trim(),website:f.website.value})})
       .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})})
       .then(function(x){
         if(x.ok){f.reset();say('Request sent. Thanks for the idea.','ok')}
