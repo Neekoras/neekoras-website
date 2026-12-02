@@ -83,17 +83,31 @@
                     return blob;
                 }
             }
-            const res = await fetch(url);
-            if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
-            const reader = res.body.getReader();
-            const chunks = [];
-            for (;;) {
-                const step = await reader.read();
-                if (step.done) break;
-                chunks.push(step.value);
-                addBytes(step.value.length);
+            // A dropped connection (seen as a QUIC protocol error through Cloudflare) fails every
+            // part in flight at once, so each part retries a few times before giving up.
+            let blob = null;
+            for (let attempt = 0; !blob; attempt++) {
+                let got = 0;
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
+                    const reader = res.body.getReader();
+                    const chunks = [];
+                    for (;;) {
+                        const step = await reader.read();
+                        if (step.done) break;
+                        chunks.push(step.value);
+                        got += step.value.length;
+                        addBytes(step.value.length);
+                    }
+                    blob = new Blob(chunks);
+                } catch (e) {
+                    addBytes(-got);
+                    if (attempt >= 4) throw e;
+                    console.warn("Retrying " + url + ":", e && e.message);
+                    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+                }
             }
-            const blob = new Blob(chunks);
             // A full disk or a browser that limits storage only means the next visit downloads again.
             if (cache) cache.put(url, new Response(blob)).catch(() => {});
             return blob;
