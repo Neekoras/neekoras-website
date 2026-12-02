@@ -162,6 +162,22 @@
             });
         }
 
+        // The engine's own JavaScript, with its file system made reachable from this page (Module.FS), so the
+        // page can see and save the game's files. If the text is not what we expect, the engine loads unchanged.
+        async function patchedFramework() {
+            try {
+                const res = await fetch(BUILD + "tabs.wasm.framework.unityweb");
+                if (!res.ok) return null;
+                let js = await res.text();
+                const at = 'Module["FS_createPath"]=FS.createPath';
+                if (js.indexOf(at) < 0) return null;
+                js = js.replace(at, at + ';Module["FS"]=FS');
+                return URL.createObjectURL(new Blob([js], { type: "application/javascript" }));
+            } catch (e) {
+                return null;
+            }
+        }
+
         (async () => {
             let sound = true;
             if (!(await allSaved())) {
@@ -187,9 +203,10 @@
                     location.reload();
                 };
             }
-            const [dataUrl, wasmUrl] = await Promise.all([
+            const [dataUrl, wasmUrl, frameworkUrl] = await Promise.all([
                 mergeFiles("tabs.data.unityweb", DATA_PARTS, sound ? 0 : FIRST_AUDIO_ONLY_PART),
                 mergeFiles("tabs.wasm.code.unityweb", 3),
+                patchedFramework(),
             ]);
 
             // The engine asks for the data and code by their part-less names. Hand it the merged copies instead.
@@ -199,6 +216,8 @@
                     url = dataUrl;
                 } else if (url.indexOf("tabs.wasm.code.unityweb") > -1) {
                     url = wasmUrl;
+                } else if (frameworkUrl && url.indexOf("tabs.wasm.framework.unityweb") > -1) {
+                    url = frameworkUrl;
                 }
                 return originalOpen.call(this, method, url, ...rest);
             };
@@ -207,6 +226,7 @@
             UnityLoader.instantiate("unity-container", BUILD + "tabs.json", {
                 onProgress: function () {},
                 onsuccess: function (module) {
+                    window.tabsModule = module;
                     gameLoader.done();
                     TabPause.attach(module);
                     if (window.UnityCloudSave) UnityCloudSave.started();
