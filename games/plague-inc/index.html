@@ -1,188 +1,152 @@
-<!doctype html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <base href="/games/plague-inc/">
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
     <title>Plague Inc</title>
-
+    <!-- Web port from github.com/Reeyuki/PlagueIncEvolved. The build files live in Build/ and StreamingAssets/ next to this page.
+         The .data parts on the server have the in-game credit text blanked (one block of data.unity3d stored uncompressed). -->
+    <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
     <style>
-      html,
-      body {
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        overflow: hidden;
-        background: black;
-      }
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100%;
+            width: 100%;
+            background: #000;
+        }
 
-      #unity-canvas {
-        width: 100vw;
-        height: 100vh;
-        display: block;
-      }
+        #unity-container {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
 
-      #loader {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        background: #0b0b0b;
-        color: white;
-        font-family: sans-serif;
-      }
-
-      #bar {
-        width: 60%;
-        height: 12px;
-        background: #333;
-      }
-
-      #fill {
-        height: 100%;
-        width: 0%;
-        background: #4caf50;
-      }
+        #unity-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            outline: none;
+        }
     </style>
-  </head>
+</head>
 
-  <body>
-    <div id="loader">
-      <div id="text">0 MB / 300 MB</div>
-      <div id="bar">
-        <div id="fill"></div>
-      </div>
-    </div>
-
-    <canvas id="unity-canvas"></canvas>
-
-    <script src="Build/bb0d9ecdb05db3e84da20bd14a4f84dc.loader.js"></script>
-
+<body>
+    <script src="/games/shared/loader.js?v=8"></script>
     <script>
-      const baseBuild = "Build/";
-      const base = "";
+        var gameLoader = GameLoader({
+            title: "Plague Inc",
+            totalBytes: 331273304, // the data and wasm parts below
+            note: "The first load downloads about 315 MB. Your browser keeps it afterward, so the next visit starts much faster.",
+        });
+    </script>
+    <div id="unity-container">
+        <canvas id="unity-canvas" tabindex="-1" hidden></canvas>
+    </div>
+    <script src="/games/shared/tabpause.js?v=2"></script>
+    <script>
+        var BUILD = "Build/";
 
-      const MAX_RETRIES = 3;
-      const RETRY_DELAY_MS = 1000;
+        // Parts are saved in the browser after the first visit, so later visits skip the download.
+        // Change the version (and PARTS_V) when the build files change, so old parts are never mixed in.
+        var CACHE_NAME = "plague-inc-v2";
+        var PARTS_V = "2";
+        var PARALLEL = 6; // parts downloaded at once
+        var cachePromise = ("caches" in window)
+            ? caches.open(CACHE_NAME).catch(() => null)
+            : Promise.resolve(null);
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-      // Per-part progress tracking
-      const partProgress = new Map();
-      const totalGuess = 317 * 1024 * 1024;
+        var loadedBytes = 0;
+        function addBytes(n) {
+            loadedBytes += n;
+            gameLoader.download(loadedBytes);
+        }
 
-      function sleep(ms) {
-        return new Promise((resolve) => setTimeout(resolve, ms));
-      }
-
-      function updateUI() {
-        let loaded = 0;
-        for (const v of partProgress.values()) loaded += v;
-        const mb = (loaded / 1024 / 1024).toFixed(1);
-        const total = (totalGuess / 1024 / 1024).toFixed(0);
-        document.getElementById("text").textContent = mb + " MB / " + total + " MB";
-        document.getElementById("fill").style.width = (loaded / totalGuess) * 100 + "%";
-      }
-
-      async function fetchPartWithRetry(url, retries = MAX_RETRIES) {
-        for (let attempt = 0; attempt <= retries; attempt++) {
-          try {
+        // Gets one part: from the browser's saved copy if there is one, otherwise from the network,
+        // adding its bytes to the loading screen as they arrive and saving it for next time.
+        async function fetchPart(url) {
+            const cache = await cachePromise;
+            if (cache) {
+                const hit = await cache.match(url).catch(() => null);
+                if (hit) {
+                    const blob = await hit.blob();
+                    addBytes(blob.size);
+                    return blob;
+                }
+            }
             const res = await fetch(url);
             if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
-
-            // Reset this part's progress on retry
-            if (attempt > 0) {
-              partProgress.set(url, 0);
-              updateUI();
-            }
-
             const reader = res.body.getReader();
             const chunks = [];
-            let received = 0;
-
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              chunks.push(value);
-              received += value.byteLength;
-              partProgress.set(url, received);
-              updateUI();
+            for (;;) {
+                const step = await reader.read();
+                if (step.done) break;
+                chunks.push(step.value);
+                addBytes(step.value.length);
             }
-
-            const out = new Uint8Array(received);
-            let off = 0;
-            for (const c of chunks) {
-              out.set(c, off);
-              off += c.byteLength;
-            }
-            return out.buffer;
-          } catch (err) {
-            if (attempt < retries) {
-              console.warn(`Retry ${attempt + 1}/${retries} for ${url}:`, err.message);
-              await sleep(RETRY_DELAY_MS * (attempt + 1));
-            } else {
-              throw new Error("Failed after " + (retries + 1) + " attempts: " + url);
-            }
-          }
-        }
-      }
-
-      const files = [
-        { name: "6b69ec426bff8a6bd4e760a1d5f507b9.wasm", parts: 2 },
-        { name: "3719aa6c33bf126ed64864ee5fc2fafc.data", parts: 15 }
-      ];
-
-      function buildUrls(file) {
-        const urls = [];
-        for (let i = 0; i < file.parts; i++) {
-          urls.push(baseBuild + file.name + ".part" + String(i).padStart(2, "0"));
-        }
-        return urls;
-      }
-
-      async function loadFile(file) {
-        const urls = buildUrls(file);
-
-        // All parts fetched in parallel with per-part retry and streaming progress
-        const buffers = await Promise.all(urls.map((url) => fetchPartWithRetry(url)));
-
-        let size = 0;
-        for (const b of buffers) size += b.byteLength;
-
-        const out = new Uint8Array(size);
-        let off = 0;
-        for (const b of buffers) {
-          out.set(new Uint8Array(b), off);
-          off += b.byteLength;
+            const blob = new Blob(chunks);
+            // A full disk or a browser that limits storage only means the next visit downloads again.
+            if (cache) cache.put(url, new Response(blob)).catch(() => {});
+            return blob;
         }
 
-        return out.buffer;
-      }
+        // Fetches the numbered parts (.part00, .part01, ...) a few at a time and joins them, in order,
+        // into one file the engine can read.
+        async function mergeFiles(name, count, type) {
+            const blobs = new Array(count);
+            let next = 0;
+            async function worker() {
+                while (next < count) {
+                    const i = next++;
+                    blobs[i] = await fetchPart(BUILD + name + ".part" + String(i).padStart(2, "0") + "?v=" + PARTS_V);
+                }
+            }
+            await Promise.all(Array.from({ length: Math.min(PARALLEL, count) }, worker));
+            return URL.createObjectURL(new Blob(blobs, type ? { type: type } : {}));
+        }
 
-      async function start() {
-        // wasm and data files loaded fully in parallel
-        const [wasm, data] = await Promise.all([loadFile(files[0]), loadFile(files[1])]);
+        (async () => {
+            const [dataUrl, wasmUrl] = await Promise.all([
+                mergeFiles("3719aa6c33bf126ed64864ee5fc2fafc.data", 15),
+                mergeFiles("6b69ec426bff8a6bd4e760a1d5f507b9.wasm", 2, "application/wasm"),
+            ]);
 
-        const wasmUrl = URL.createObjectURL(new Blob([wasm], { type: "application/wasm" }));
-        const dataUrl = URL.createObjectURL(new Blob([data]));
+            await new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.src = BUILD + "bb0d9ecdb05db3e84da20bd14a4f84dc.loader.js";
+                script.onload = resolve;
+                script.onerror = () => reject(new Error("Could not load the game loader."));
+                document.body.appendChild(script);
+            });
 
-        document.getElementById("loader").style.display = "none";
-
-        createUnityInstance(document.querySelector("#unity-canvas"), {
-          dataUrl: dataUrl,
-          frameworkUrl: baseBuild + "b4b58f3ff6d98fbfb83482e25e0e9a5c.framework.js",
-          codeUrl: wasmUrl,
-          streamingAssetsUrl: base + "StreamingAssets",
-          companyName: "Ndemic Creations",
-          productName: "Plague Inc",
-          productVersion: "1.18.3.2"
+            gameLoader.starting();
+            const canvas = document.querySelector("#unity-canvas");
+            canvas.hidden = false;
+            const instance = await createUnityInstance(canvas, {
+                dataUrl: dataUrl,
+                frameworkUrl: BUILD + "b4b58f3ff6d98fbfb83482e25e0e9a5c.framework.js",
+                codeUrl: wasmUrl,
+                streamingAssetsUrl: "StreamingAssets",
+                companyName: "Ndemic Creations",
+                productName: "Plague Inc",
+                productVersion: "1.18.3.2",
+            }, () => gameLoader.starting());
+            gameLoader.done();
+            TabPause.attach(instance.Module);
+        })().catch((e) => {
+            console.error(e);
+            gameLoader.fail(e && e.message ? e.message : "The game could not load.");
         });
-      }
-
-      start().catch(function (err) {
-        document.getElementById("text").textContent = "Error: " + err.message;
-        console.error(err);
-      });
     </script>
-  </body>
+</body>
+
 </html>
