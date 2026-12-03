@@ -12,6 +12,30 @@
     </style>
   </head>
   <body>
+    <script>
+      // Performance. The engine draws at window size x devicePixelRatio, so a 2x (Retina/HiDPI) screen made it
+      // draw 4x the pixels, which is most of the lag. Report a ratio that keeps the drawing at 1x the window and
+      // at most about 1080p; the browser scales the picture up to fill the window. ?res=native turns this off.
+      (function () {
+        if (/[?&]res=native\b/.test(location.search)) return;
+        var real = window.devicePixelRatio || 1;
+        Object.defineProperty(window, "devicePixelRatio", {
+          configurable: true,
+          get: function () {
+            var w = window.innerWidth || 1920, h = window.innerHeight || 1080;
+            return Math.min(real, 1, 1920 / w, 1080 / h);
+          },
+        });
+      })();
+      // Ask for the faster graphics chip on laptops that have two.
+      (function () {
+        var getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+          if (/webgl/.test(type)) attrs = Object.assign({}, attrs, { powerPreference: "high-performance" });
+          return getContext.call(this, type, attrs);
+        };
+      })();
+    </script>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
       var gameLoader = GameLoader({
