@@ -3,9 +3,55 @@
  * script). The player says what went wrong in a few words; it goes to the arcade's request box
  * (/games/api/requests) marked as a problem, with the game's name (the page title) and the browser it came from.
  * Silksong has its own button that also sends the game's log, so it does not load this.
+ *
+ * A game with no cloud saves has no panel to sit in. Its page loads this with data-standalone, and the script then
+ * adds its own corner button and a small panel that look like the cloud save ones.
  */
 (function () {
   const GAME = (document.title || location.pathname).trim();
+  const STANDALONE = !!(document.currentScript && document.currentScript.hasAttribute("data-standalone"));
+  const ICON_FLAG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>';
+  // The same button and panel look as the cloud save scripts, for pages that load none of them.
+  const baseCss = `
+    #cloudsave-btn { position: fixed; right: 14px; bottom: 14px; z-index: 99990;
+      width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 13px;
+      border: 1px solid rgba(238, 242, 246, .10); background: rgba(10, 19, 32, .82);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      color: #c9d2dc; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+      transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; }
+    #cloudsave-btn:hover { background: rgba(23, 34, 47, .95); color: #eef2f6; border-color: rgba(238, 242, 246, .18); transform: translateY(-1px); }
+    #cloudsave-btn:active { transform: scale(.95); }
+    #cloudsave-btn svg { width: 20px; height: 20px; }
+    #cloudsave-panel { position: fixed; right: 14px; bottom: 64px; z-index: 99991;
+      width: 288px; max-width: calc(100vw - 28px); max-height: min(72vh, 560px); overflow: auto; overscroll-behavior: contain;
+      border-radius: 14px; background: rgba(9, 17, 28, .97);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      color: #eef2f6; border: 1px solid rgba(238, 242, 246, .09);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
+      font: 400 13px/1.45 "Schibsted Grotesk", system-ui, sans-serif; text-align: left; letter-spacing: normal;
+      padding: 2px 12px 12px; display: none; transform-origin: bottom right;
+      animation: cs-in .18s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes cs-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+    #cloudsave-panel * { box-sizing: border-box; text-align: left; }
+    #cloudsave-panel .cs-home { display: inline-flex; align-items: center; min-height: 34px; color: #7f8c9c; text-decoration: none;
+      font: 500 13px/1 "Schibsted Grotesk", system-ui, sans-serif; transition: color .15s ease; }
+    #cloudsave-panel .cs-home:hover { color: #eef2f6; }
+    #cloudsave-panel h3 { margin: 0 0 2px; padding: 0; font: 700 15px/1.2 "Schibsted Grotesk", system-ui, sans-serif;
+      letter-spacing: -.01em; color: #eef2f6; text-transform: none; }
+    #cloudsave-panel .cs-status { color: #9aa6b4; font-size: 12px; margin: 0; }
+    #cloudsave-panel button { -webkit-appearance: none; appearance: none; margin: 0; min-height: 32px; padding: 0 12px;
+      border: 1px solid rgba(238, 242, 246, .10); border-radius: 8px; background: rgba(238, 242, 246, .04); color: #eef2f6;
+      font: 500 12px/1 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: normal; text-transform: none; white-space: nowrap; text-align: center;
+      cursor: pointer; box-shadow: none; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+    #cloudsave-panel button:hover { background: rgba(238, 242, 246, .09); border-color: rgba(238, 242, 246, .18); }
+    #cloudsave-panel button:active { transform: scale(.97); }
+    #cloudsave-btn:focus-visible, #cloudsave-panel button:focus-visible, #cloudsave-panel a:focus-visible { outline: 2px solid #b7a6ff; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      #cloudsave-panel { animation: none; }
+      #cloudsave-btn, #cloudsave-panel button { transition: none; }
+    }
+  `;
   const css = `
     #cloudsave-panel .cs-report { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(238, 242, 246, .07); }
     #cloudsave-panel .cs-report > button { width: 100%; }
@@ -87,6 +133,50 @@
         }
       };
     };
+  }
+
+  // A page with no cloud saves: its own corner button and panel, holding only the report form.
+  function buildStandalone() {
+    if (document.getElementById("cloudsave-panel")) return build(document.getElementById("cloudsave-panel"));
+    const style = document.createElement("style");
+    style.textContent = baseCss;
+    document.head.appendChild(style);
+    if (!document.querySelector('link[href^="/fonts/site.css"]')) {
+      const fonts = document.createElement("link");
+      fonts.rel = "stylesheet"; fonts.href = "/fonts/site.css";
+      document.head.appendChild(fonts);
+    }
+    const btn = document.createElement("button");
+    btn.id = "cloudsave-btn";
+    btn.type = "button";
+    btn.title = "Report a problem";
+    btn.setAttribute("aria-label", "Report a problem");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = ICON_FLAG;
+    const panel = document.createElement("div");
+    panel.id = "cloudsave-panel";
+    panel.innerHTML = '<a class="cs-home" href="/games">← Arcade</a><h3>Something not working?</h3>' +
+      '<div class="cs-status">Tell me what went wrong and I will look into it.</div>';
+    let isOpen = false;
+    const setPanel = (open) => {
+      isOpen = open;
+      panel.style.display = open ? "block" : "none";
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      // the form is all this panel holds, so open it straight away
+      const start = panel.querySelector(".cs-report > button");
+      if (open && start && !start.hidden) start.click();
+    };
+    btn.onclick = () => { setPanel(!isOpen); btn.blur(); };
+    document.addEventListener("click", (e) => {
+      if (isOpen && !panel.contains(e.target) && !btn.contains(e.target)) setPanel(false);
+    }, true);
+    document.addEventListener("keydown", (e) => { if (isOpen && e.key === "Escape" && !panel.querySelector("form")) setPanel(false); });
+    document.body.append(btn, panel);
+    build(panel);
+  }
+  if (STANDALONE) {
+    if (document.body) buildStandalone(); else document.addEventListener("DOMContentLoaded", buildStandalone);
+    return;
   }
 
   // The cloud save script builds its panel once the page has loaded; wait for it (up to a minute).
