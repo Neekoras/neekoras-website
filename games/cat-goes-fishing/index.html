@@ -25,6 +25,22 @@
         var UNX_PARTS = ["game.unx.aa", "game.unx.ab", "game.unx.ac"];
         var UNX_BYTES = 20971520 + 20971520 + 11652520;
         var unxReady = null;
+
+        // Saving more often. Every 30 seconds the game tries to autosave, but while the cat is busy it keeps
+        // pushing the save back to at least 300 frames (5 seconds) away, so it only saves after 5 seconds of doing
+        // nothing. A player who keeps casting never gets there, and closing the tab lost everything since. This
+        // changes that wait to 20 frames (a third of a second): it still only saves while the cat is idle, but a
+        // short pause between casts is enough. The number is in SaveManager's Step event
+        // (alarm[8] = max(300, alarm[8]) becomes max(20, ...)). It only changes if the bytes are exactly as
+        // expected; ?savefix=0 turns it off.
+        var SAVE_FIX = { at: 15082504, from: [0x2c, 0x01, 0x0f, 0x84], to: [0x14, 0x00, 0x0f, 0x84] };
+        function fixSaves(buf) {
+            if (/[?&]savefix=0\b/.test(location.search)) return buf;
+            const b = new Uint8Array(buf), f = SAVE_FIX;
+            if (f.from.every((v, k) => b[f.at + k] === v)) b.set(f.to, f.at);
+            else console.warn("[cat goes fishing] save fix skipped: unexpected bytes");
+            return buf;
+        }
         function loadUnx(onBytes) {
             if (unxReady) return unxReady;
             let loaded = 0;
@@ -41,7 +57,7 @@
                     onBytes(loaded);
                 }
                 return new Blob(chunks);
-            })).then((blobs) => new Blob(blobs).arrayBuffer());
+            })).then((blobs) => new Blob(blobs).arrayBuffer()).then(fixSaves);
             return unxReady;
         }
 
