@@ -7,7 +7,7 @@
     <title>Shell Shockers</title>
     <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
     <link rel="stylesheet" href="/fonts/site.css">
-    <!-- Shell Shockers is an online game by Blue Wizard Digital. It runs from shellshock.io inside the
+    <!-- Shell Shockers is an online game by Blue Wizard Digital. It runs from shellshockers.wiki (one of the publisher's own domains for the game) inside the
          frame below: accounts, progress and updates are theirs, so this page keeps no saves. -->
     <style>
         html, body {
@@ -59,27 +59,29 @@
 <body>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
-        var gameLoader = GameLoader({ title: "Shell Shockers", note: "The game runs from shellshock.io. Sign in there to keep your eggs and items." });
-        gameLoader.starting("Connecting to shellshock.io");
+        var gameLoader = GameLoader({ title: "Shell Shockers", note: "The game runs from shellshockers.wiki, one of its official sites. Sign in there to keep your eggs and items." });
+        gameLoader.starting("Connecting to Shell Shockers");
     </script>
     <nav class="bar" aria-label="Game">
         <a href="/games">← Arcade</a>
-        <a href="https://shellshock.io/" target="_blank" rel="noopener">Open on shellshock.io ↗</a>
+        <a href="https://shellshockers.wiki/" target="_blank" rel="noopener">Open in a new tab</a>
     </nav>
-    <iframe id="game" title="Shell Shockers" src="https://shellshock.io/"
+    <iframe id="game" title="Shell Shockers" src="https://shellshockers.wiki/"
         allow="fullscreen; gamepad; autoplay; clipboard-write" allowfullscreen></iframe>
     <script>
-        // If the frame has not loaded after 25 seconds (shellshock.io down, or it stopped allowing other
-        // sites to show it), offer to play on shellshock.io instead.
+        // If the frame has not loaded after 25 seconds (the game's site is down, or it stopped allowing
+        // other sites to show it), offer to open it in its own tab instead.
         var frame = document.getElementById("game");
         var fallback = setTimeout(function () {
-            gameLoader.fail("shellshock.io did not load here. It may be down, or it may no longer allow other sites to show it.");
+            gameLoader.fail("Shell Shockers did not load here. Its site may be down, or it may no longer allow other sites to show it.");
             var retry = document.querySelector("#gl-loader .gl-retry");
             if (!retry) return;
             var link = document.createElement("a");
             link.className = "gl-retry";
-            link.href = "https://shellshock.io/";
-            link.textContent = "Play on shellshock.io";
+            link.href = "https://shellshockers.wiki/";
+            link.textContent = "Open Shell Shockers in a new tab";
+            link.target = "_blank";
+            link.rel = "noopener";
             retry.after(link);
         }, 25000);
         frame.addEventListener("load", function () {
