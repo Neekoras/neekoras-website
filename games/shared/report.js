@@ -54,7 +54,10 @@
   `;
   const css = `
     #cloudsave-panel .cs-report { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(238, 242, 246, .07); }
-    #cloudsave-panel .cs-report > button { width: 100%; }
+    #cloudsave-panel .cs-report > button { width: 100%; color: #ff9c9c; background: rgba(255, 72, 72, .17); border-color: rgba(255, 92, 92, .45); }
+    #cloudsave-panel .cs-report > button:hover { color: #fff0f0; background: rgba(240, 62, 62, .55); border-color: rgba(255, 110, 110, .9); }
+    #cloudsave-btn.cs-report-btn { color: #ffa3a3; background: rgba(46, 14, 18, .88); border-color: rgba(255, 92, 92, .38); }
+    #cloudsave-btn.cs-report-btn:hover { color: #ffd0d0; background: rgba(92, 20, 26, .95); border-color: rgba(255, 92, 92, .75); }
     #cloudsave-panel .cs-report form { display: grid; gap: 8px; }
     #cloudsave-panel .cs-report label { font: 500 13px/1.3 "Schibsted Grotesk", system-ui, sans-serif; color: #9aa6b4; }
     #cloudsave-panel .cs-report textarea { width: 100%; min-height: 72px; resize: vertical; margin: 0; padding: 9px 10px;
@@ -149,6 +152,7 @@
     const btn = document.createElement("button");
     btn.id = "cloudsave-btn";
     btn.type = "button";
+    btn.className = "cs-report-btn";
     btn.title = "Report a problem";
     btn.setAttribute("aria-label", "Report a problem");
     btn.setAttribute("aria-expanded", "false");
