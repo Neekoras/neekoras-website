@@ -37,7 +37,9 @@
         function fixSaves(buf) {
             if (/[?&]savefix=0\b/.test(location.search)) return buf;
             const b = new Uint8Array(buf), f = SAVE_FIX;
-            if (f.from.every((v, k) => b[f.at + k] === v)) b.set(f.to, f.at);
+            // ?savefix=always (testing): no wait at all, so the 30-second autosave also runs while the cat is busy
+            const to = /[?&]savefix=always\b/.test(location.search) ? [0x00, 0x00, 0x0f, 0x84] : f.to;
+            if (f.from.every((v, k) => b[f.at + k] === v)) b.set(to, f.at);
             else console.warn("[cat goes fishing] save fix skipped: unexpected bytes");
             return buf;
         }
