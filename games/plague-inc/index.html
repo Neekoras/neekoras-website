@@ -40,6 +40,7 @@
 </head>
 
 <body>
+    <script src="/games/shared/perf.js?v=1"></script>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
         var gameLoader = GameLoader({
@@ -155,7 +156,7 @@
                 productVersion: "1.18.3.2",
             }, () => gameLoader.starting());
             gameLoader.done();
-            TabPause.attach(instance.Module);
+            TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
         })().catch((e) => {
             console.error(e);
             gameLoader.fail(e && e.message ? e.message : "The game could not load.");

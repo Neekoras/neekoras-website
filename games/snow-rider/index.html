@@ -11,6 +11,7 @@
     </style>
   </head>
   <body>
+    <script src="/games/shared/perf.js?v=1"></script>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
       var GAME_BYTES = 17955268; // loader + framework + data + wasm
@@ -36,7 +37,7 @@
         productName: "Snow Rider 3d",
         productVersion: "4.3",
         // Retina screens would render at twice the window size; keep the render width near 1920 pixels.
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, Math.max(1, 1920 / window.innerWidth)),
+        devicePixelRatio: GamePerf.ratio(),
       }, function (progress) {
         // Unity reports the download as 0 to 0.9 and its own start-up as the rest, so map the
         // download part onto bytes (MB and time left, like the other games) and switch at 0.9.
@@ -44,7 +45,7 @@
         else gameLoader.starting();
       }).then(function (instance) {
         gameLoader.done();
-        TabPause.attach(instance.Module);
+        TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
         canvas.focus();
       }).catch(function (e) {
         console.error(e);

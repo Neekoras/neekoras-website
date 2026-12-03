@@ -78,6 +78,7 @@
     </style>
   </head>
   <body>
+    <script src="/games/shared/perf.js?v=1"></script>
     <script src="/games/shared/tabpause.js?v=2"></script>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
@@ -251,7 +252,7 @@
         } else {
           // On Retina screens Unity would render at twice the window size (about 5 million pixels on a
           // MacBook), which makes busy levels stutter. Cap the render width near 1920 pixels.
-          config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(1, 1920 / window.innerWidth));
+          config.devicePixelRatio = GamePerf.ratio();
         }
 
         // The canvas is sized by CSS to fill the window. Unity keeps the WebGL render target matched
@@ -272,7 +273,7 @@
 
         loadingBar.style.display = "none";
         gameLoader.done();
-        TabPause.attach(unityInstance.Module);
+        TabPause.attach(unityInstance.Module); if (window.GamePerf) GamePerf.attach(unityInstance.Module);
 
         // The Blobs are ~190 MB combined; releasing them once Unity has read them hands that memory
         // back rather than holding it for the whole session.

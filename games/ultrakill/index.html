@@ -29,6 +29,7 @@
 </head>
 
 <body style="text-align: center; padding: 0; border: 0; margin: 0;">
+    <script src="/games/shared/perf.js?v=1"></script>
     <script src="/games/shared/loader.js?v=8"></script>
     <script>
         var gameLoader = GameLoader({
@@ -128,7 +129,7 @@
                 // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
             }, () => gameLoader.starting()).then((instance) => {
                 gameLoader.done();
-                TabPause.attach(instance.Module);
+                TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
             });
         }).catch((e) => {
             console.error(e);

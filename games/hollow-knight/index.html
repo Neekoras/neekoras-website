@@ -55,6 +55,7 @@
 </head>
 
 <body>
+    <script src="/games/shared/perf.js?v=1"></script>
     <script src="https://neekoras.com/games/shared/tabpause.js?v=2"></script>
     <div id="hk-loader" role="status" aria-live="polite">
         <a class="hk-back" href="https://neekoras.com/games">← Arcade</a>
@@ -363,7 +364,7 @@
                     container.className = "unity-mobile";
                     canvas.className = "unity-mobile";
                 } else {
-                    config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(1, 1920 / window.innerWidth));
+                    config.devicePixelRatio = GamePerf.ratio();
                     function resizeCanvas() {
                         canvas.width = window.innerWidth;
                         canvas.height = window.innerHeight;
@@ -377,7 +378,7 @@
             const onLoaderReady = () => {
                 createUnityInstance(canvas, config, () => {}).then((unityInstance) => {
                     window.hkUnityInstance = unityInstance;
-                    if (window.TabPause) TabPause.attach(unityInstance.Module);
+                    if (window.TabPause) TabPause.attach(unityInstance.Module); if (window.GamePerf) GamePerf.attach(unityInstance.Module);
                     URL.revokeObjectURL(dataUrl);
                     URL.revokeObjectURL(wasmurl);
                     hkProgress.done();
