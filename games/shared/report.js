@@ -15,6 +15,14 @@
   // Keys anywhere else still reach the game as before.
   const typingHere = (t) => t && t.closest && (t.matches("input, textarea, [contenteditable]") &&
     t.closest("#cloudsave-panel, .cs-report"));
+  // Unity also keeps pulling focus back to the game (its _focusUnityCanvas), which ended typing after a letter or
+  // two. While a text box in the panel has focus, other elements cannot take it; once the box closes, they can.
+  const realFocus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function () {
+    const active = document.activeElement;
+    if (active && active !== this && typingHere(active) && !(this.closest && this.closest("#cloudsave-panel, .cs-report"))) return;
+    return realFocus.apply(this, arguments);
+  };
   ["keydown", "keypress", "keyup"].forEach((type) => {
     window.addEventListener(type, (e) => {
       if (!typingHere(e.target)) return;
