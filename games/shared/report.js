@@ -9,6 +9,23 @@
  */
 (function () {
   const GAME = (document.title || location.pathname).trim();
+  // Typing in a text box here (the report form, the save code box). The game engines listen for keys on the
+  // whole window and block them, so the box never got the letters. This runs before any game starts, so its
+  // listener comes first: a key aimed at a text box in the panel goes to that box and the game never sees it.
+  // Keys anywhere else still reach the game as before.
+  const typingHere = (t) => t && t.closest && (t.matches("input, textarea, [contenteditable]") &&
+    t.closest("#cloudsave-panel, .cs-report"));
+  ["keydown", "keypress", "keyup"].forEach((type) => {
+    window.addEventListener(type, (e) => {
+      if (!typingHere(e.target)) return;
+      e.stopImmediatePropagation();
+      // stopping it here also skips the form's own Escape handler, so cancel from here
+      if (type === "keydown" && e.key === "Escape") {
+        const cancel = e.target.closest(".cs-report") && e.target.closest(".cs-report").querySelector(".cs-report-cancel");
+        if (cancel) cancel.click();
+      }
+    }, true);
+  });
   const STANDALONE = !!(document.currentScript && document.currentScript.hasAttribute("data-standalone"));
   const ICON_FLAG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>';
   // The same button and panel look as the cloud save scripts, for pages that load none of them.
