@@ -2,15 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- playgta5.com only runs when it is the top-level page (it needs cross-origin isolation and refuses cross-origin embedding), so this page forwards there. -->
+  <meta http-equiv="refresh" content="0; url=https://playgta5.com/">
   <meta name="theme-color" content="#000000">
   <title>Grand Theft Auto V</title>
-  <style>
-    html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; }
-  </style>
 </head>
-<body>
-  <iframe src="https://playgta5.com/" allow="cross-origin-isolated" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+<body style="margin:0;background:#000;color:#eef2f6;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
+  <p>Opening GTA V on <a href="https://playgta5.com/" style="color:inherit">playgta5.com</a>…</p>
 </body>
 </html>
