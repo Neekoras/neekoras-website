@@ -41,6 +41,19 @@
     <canvas id="unity-canvas" tabindex="-1" hidden></canvas>
     <script src="/games/shared/keylock.js?v=1" data-target="#unity-canvas"></script>
     <script src="/games/shared/tabpause.js?v=2"></script>
+    <script>
+        // Unity's download cache is one browser database ("UnityCache") shared by every Unity game on this site. The
+        // newer games upgrade it to version 4; this game's older loader asks for version 3, the browser refuses, and
+        // the loader throws "Could not connect to database" while starting. This game hands Unity its files directly,
+        // so the cache holds nothing for it: give it a database of its own instead.
+        (function () {
+            const open = IDBFactory.prototype.open;
+            IDBFactory.prototype.open = function (name, version) {
+                if (name === "UnityCache") name = "UnityCache-ultrakill";
+                return version === undefined ? open.call(this, name) : open.call(this, name, version);
+            };
+        })();
+    </script>
     <script src="Build/ultrakill.loader.js"></script>
     <script>
         var canvas = document.querySelector("#unity-canvas");
