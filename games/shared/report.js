@@ -9,6 +9,27 @@
  */
 (function () {
   const GAME = (document.title || location.pathname).trim();
+  // When Unity crashes it shows "An error occurred running the Unity content on this page" in an alert. Send that
+  // text (once per page load) to the report inbox with the browser and graphics setting, so the cause is known
+  // without the player having to copy it. The alert still shows as before.
+  let crashSent = false;
+  const nativeAlert = window.alert;
+  window.alert = function (msg) {
+    const text = String(msg == null ? "" : msg);
+    if (!crashSent && /error occurred running the Unity content|out of memory|could not allocate/i.test(text)) {
+      crashSent = true;
+      const gfx = window.GamePerf ? "graphics " + window.GamePerf.mode + (window.GamePerf.software ? ", software drawing" : "") : "";
+      try {
+        fetch("/games/api/requests", {
+          method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game: GAME, kind: "problem", website: "",
+            note: "Automatic crash report: " + text.replace(/\s+/g, " ").slice(0, 360),
+            info: browserInfo() + (gfx ? ", " + gfx : "") + ", memory " + (navigator.deviceMemory || "?") + " GB" }),
+        }).catch(() => {});
+      } catch (e) {}
+    }
+    return nativeAlert.apply(this, arguments);
+  };
   // Typing in a text box here (the report form, the save code box). The game engines listen for keys on the
   // whole window and block them, so the box never got the letters. This runs before any game starts, so its
   // listener comes first: a key aimed at a text box in the panel goes to that box and the game never sees it.
