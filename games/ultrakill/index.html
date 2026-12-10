@@ -133,8 +133,8 @@
                 // v2: the port's framework with the game's progress folder linked into /idbfs (it used to live only in memory)
                 // v3: Unity's autoSyncPersistentDataPath wrappers for rmdir, unlink and mkdir dropped the file name, so the
                 // first time the game deleted a folder it crashed with abort({}) seconds after starting. They now pass
-                // every argument through.
-                frameworkUrl: "Build/ultrakill.framework.v3.js",
+                // every argument through. v4: the same, with the file system reachable as Module.FS (for checking saves).
+                frameworkUrl: "Build/ultrakill.framework.v4.js",
                 codeUrl: wasmurl,
                 streamingAssetsUrl: "StreamingAssets",
                 companyName: "Hakita and Cake Logic",
