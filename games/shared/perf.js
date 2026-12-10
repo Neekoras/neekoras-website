@@ -9,14 +9,16 @@
  * from the graphics chip.
  *
  * The start depends on the device: Chromebooks and devices with 2 cores or 2 GB start on Low, 4 cores or 4 GB on
- * Medium, everything else on High. While a game runs, the frame rate is checked: if it stays under 30 frames a
+ * Medium, everything else on High. A browser that draws without the graphics chip (software WebGL, such as
+ * SwiftShader, when hardware acceleration is off or the chip is blocked) can be ten times slower; it starts on Low,
+ * and Low then draws at most 640x360. While a game runs, the frame rate is checked: if it stays under 30 frames a
  * second, the setting steps down one level (and starts there next time). A setting the player picks in the cloud
  * save panel is never changed for them.
  *
  * Load this before the game starts. Pages that pass devicePixelRatio to createUnityInstance use GamePerf.ratio(),
  * and every page calls GamePerf.attach(instance.Module) once the game runs, so a change applies straight away.
  *
- *   <script src="/games/shared/perf.js?v=2"></script>
+ *   <script src="/games/shared/perf.js?v=3"></script>
  */
 (function () {
   if (window.GamePerf) return;
@@ -27,7 +29,19 @@
   var realRatio = window.devicePixelRatio || 1;
   var nav = navigator;
   var cores = nav.hardwareConcurrency || 8, memory = nav.deviceMemory || 8;
-  var start = /CrOS/.test(nav.userAgent) || cores <= 2 || memory <= 2 ? "low" : cores <= 4 || memory <= 4 ? "smooth" : "sharp";
+  // Does this browser draw with the graphics chip, or in software on the processor?
+  var software = (function () {
+    try {
+      var gl = document.createElement("canvas").getContext("webgl");
+      if (!gl) return false;
+      var info = gl.getExtension("WEBGL_debug_renderer_info");
+      var name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    } catch (e) { return false; }
+  })();
+  var start = software || /CrOS/.test(nav.userAgent) || cores <= 2 || memory <= 2 ? "low" : cores <= 4 || memory <= 4 ? "smooth" : "sharp";
 
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -39,7 +53,7 @@
 
   function ratio() {
     var w = window.innerWidth || 1280, h = window.innerHeight || 720;
-    if (mode === "low") return Math.min(realRatio, 1, 960 / w, 540 / h);
+    if (mode === "low") return software ? Math.min(realRatio, 1, 640 / w, 360 / h) : Math.min(realRatio, 1, 960 / w, 540 / h);
     if (mode === "smooth") return Math.min(realRatio, 1, 1280 / w, 720 / h);
     return Math.min(realRatio, Math.max(1, 1920 / w));
   }
@@ -125,7 +139,8 @@
     box.setAttribute("aria-label", "Graphics");
     box.innerHTML = '<div class="cs-gfx-head">Graphics</div>' +
       '<div class="cs-gfx-row">' + ORDER.map(function (m) { return '<button type="button" data-mode="' + m + '">' + LABEL[m] + "</button>"; }).join("") + "</div>" +
-      '<div class="cs-gfx-hint">Lower draws a smaller picture so slower computers keep up. It lowers itself if the game runs slowly, until you pick one.</div>';
+      '<div class="cs-gfx-hint">Lower draws a smaller picture so slower computers keep up. It lowers itself if the game runs slowly, until you pick one.' +
+      (software ? " This browser is drawing without the graphics chip, which makes games much slower. Turning on hardware acceleration in Chrome's settings (System) can fix that." : "") + '</div>';
     box.addEventListener("click", function (e) {
       var b = e.target.closest("button");
       if (b) { setMode(b.dataset.mode, true); b.blur(); }
@@ -143,6 +158,7 @@
   window.GamePerf = {
     ratio: ratio,
     get mode() { return mode; },
+    software: software,
     setMode: function (m) { setMode(m, true); },
     attach: function (module) {
       if (module && modules.indexOf(module) < 0) { modules.push(module); apply(); }
