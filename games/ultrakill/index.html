@@ -131,7 +131,10 @@
             return createUnityInstance(document.querySelector("#unity-canvas"), {
                 dataUrl: dataUrl,
                 // v2: the port's framework with the game's progress folder linked into /idbfs (it used to live only in memory)
-                frameworkUrl: "Build/ultrakill.framework.v2.js",
+                // v3: Unity's autoSyncPersistentDataPath wrappers for rmdir, unlink and mkdir dropped the file name, so the
+                // first time the game deleted a folder it crashed with abort({}) seconds after starting. They now pass
+                // every argument through.
+                frameworkUrl: "Build/ultrakill.framework.v3.js",
                 codeUrl: wasmurl,
                 streamingAssetsUrl: "StreamingAssets",
                 companyName: "Hakita and Cake Logic",
