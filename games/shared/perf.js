@@ -18,7 +18,7 @@
  * Load this before the game starts. Pages that pass devicePixelRatio to createUnityInstance use GamePerf.ratio(),
  * and every page calls GamePerf.attach(instance.Module) once the game runs, so a change applies straight away.
  *
- *   <script src="/games/shared/perf.js?v=3"></script>
+ *   <script src="/games/shared/perf.js?v=4"></script>
  */
 (function () {
   if (window.GamePerf) return;
@@ -30,15 +30,16 @@
   var nav = navigator;
   var cores = nav.hardwareConcurrency || 8, memory = nav.deviceMemory || 8;
   // Does this browser draw with the graphics chip, or in software on the processor?
+  var renderer = "unknown";   // the graphics chip's name, also used by problem reports
   var software = (function () {
     try {
       var gl = document.createElement("canvas").getContext("webgl");
-      if (!gl) return false;
+      if (!gl) { renderer = "no WebGL"; return false; }
       var info = gl.getExtension("WEBGL_debug_renderer_info");
-      var name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
       var lose = gl.getExtension("WEBGL_lose_context");
       if (lose) lose.loseContext();
-      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
     } catch (e) { return false; }
   })();
   var start = software || /CrOS/.test(nav.userAgent) || cores <= 2 || memory <= 2 ? "low" : cores <= 4 || memory <= 4 ? "smooth" : "sharp";
@@ -159,6 +160,9 @@
     ratio: ratio,
     get mode() { return mode; },
     software: software,
+    renderer: renderer,
+    // the running game's memory in MB (for crash reports), or 0 before it starts
+    heapMB: function () { var m = modules[modules.length - 1]; return m && m.HEAPU8 ? Math.round(m.HEAPU8.length / 1048576) : 0; },
     setMode: function (m) { setMode(m, true); },
     attach: function (module) {
       if (module && modules.indexOf(module) < 0) { modules.push(module); apply(); }

@@ -76,14 +76,25 @@
     if (!/error occurred running the Unity content|out of memory|could not allocate/i.test(text)) return nativeAlert.apply(this, arguments);
     if (!crashSent) {
       crashSent = true;
-      const gfx = window.GamePerf ? "graphics " + window.GamePerf.mode + (window.GamePerf.software ? ", software drawing" : "") : "";
+      const P = window.GamePerf;
+      // One short line saying what happened: the real error from the console just before the crash if there is
+      // one, otherwise the line after "The error was:"; then memory in use, when, and where in the page's life.
+      const banner = /error occurred running the Unity content/i;
+      const recent = LOG.slice(-15).reverse().map((l) => l.replace(/^\[\d+s\] \w+ /, ""))
+        .find((l) => !banner.test(l) && /RuntimeError|Error:|abort|out of memory|exception|failed|unreachable|out of bounds|not a function|undefined/i.test(l));
+      const after = (text.split(/The error was:/i)[1] || text).trim().split("\n")[0];
+      const what = (recent || after).replace(/\s+/g, " ").slice(0, 180);
+      const heap = P && P.heapMB ? P.heapMB() : 0;
+      const phase = document.getElementById("gl-loader") ? "while loading" : "while playing";
+      const secs = Math.round(performance.now() / 1000);
+      const summary = "Crash: " + what + " | " + phase + ", " + secs + " s after opening" + (heap ? " | game memory " + heap + " MB" : "");
+      const device = browserInfo() + ", memory " + (navigator.deviceMemory || "?") + " GB" +
+        (P ? ", graphics " + P.mode + (P.software ? " (software drawing)" : "") + ", chip " + String(P.renderer || "unknown").slice(0, 60) : "");
       try {
         fetch("/games/api/requests", {
           method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ game: GAME, kind: "problem", website: "",
-            note: "Automatic crash report: " + text.replace(/\s+/g, " ").slice(0, 360),
-            info: browserInfo() + (gfx ? ", " + gfx : "") + ", memory " + (navigator.deviceMemory || "?") + " GB",
-            log: (text + "\n\n" + logText()).slice(0, 7900) }),
+          body: JSON.stringify({ game: GAME, kind: "problem", website: "", note: summary.slice(0, 400), info: device.slice(0, 200),
+            log: ("Unity said:\n" + text + "\n\nRecent console:\n" + logText()).slice(0, 7900) }),
         }).catch(() => {});
       } catch (e) {}
     }
