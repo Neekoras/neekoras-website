@@ -145,8 +145,7 @@
                 // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
             }, () => gameLoader.starting()).then((instance) => {
                 // Unity has its own copy of both files by now. The joined downloads (about 97 MB) stay in the
-                // browser's memory for as long as their blob: links exist, which tips Chromebooks into running out
-                // of memory a minute or so into play. Let them go.
+                // browser's memory for as long as their blob: links exist, which Chromebooks can't spare. Let them go.
                 URL.revokeObjectURL(dataUrl);
                 URL.revokeObjectURL(wasmurl);
                 gameLoader.done();
