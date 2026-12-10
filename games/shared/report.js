@@ -9,14 +9,72 @@
  */
 (function () {
   const GAME = (document.title || location.pathname).trim();
-  // When Unity crashes it shows "An error occurred running the Unity content on this page" in an alert. Send that
-  // text (once per page load) to the report inbox with the browser and graphics setting, so the cause is known
-  // without the player having to copy it. The alert still shows as before.
+  // ---- recent console errors, sent with every problem report ----
+  // The real reason for a crash is usually printed to the console just before it, so keep the last lines.
+  const LOG = [];
+  function keep(level, args) {
+    const text = Array.prototype.map.call(args, (a) => {
+      try { return a instanceof Error ? (a.stack || a.message) : typeof a === "object" ? JSON.stringify(a) : String(a); }
+      catch (e) { return String(a); }
+    }).join(" ");
+    LOG.push("[" + Math.round(performance.now() / 1000) + "s] " + level + " " + text.slice(0, 500));
+    if (LOG.length > 40) LOG.shift();
+  }
+  ["error", "warn"].forEach((level) => {
+    const original = console[level];
+    console[level] = function () { keep(level, arguments); return original.apply(this, arguments); };
+  });
+  const originalLog = console.log;
+  console.log = function () {
+    if (/error|exception|abort|out of memory|failed/i.test(String(arguments[0]))) keep("log", arguments);
+    return originalLog.apply(this, arguments);
+  };
+  window.addEventListener("error", (e) => keep("uncaught", [e.message + (e.filename ? " @ " + e.filename + ":" + e.lineno : "")]));
+  window.addEventListener("unhandledrejection", (e) => keep("rejection", [e.reason && (e.reason.stack || e.reason.message) || String(e.reason)]));
+  const logText = () => LOG.join("\n");
+
+  // ---- Unity crashes: the site's own screen instead of Chrome's white popup ----
+  // When Unity crashes it calls alert("An error occurred running the Unity content on this page..."). Instead of
+  // that popup, show a screen in the site's style with Reload and Back to arcade, and send the error with the
+  // recent console lines to the report inbox (once per page load). Any other alert still shows as before.
   let crashSent = false;
   const nativeAlert = window.alert;
+  function crashScreen(text) {
+    if (document.getElementById("cs-crash")) return;
+    const reason = (text.split(/The error was:/i)[1] || text).trim().split("\n")[0].slice(0, 160);
+    const box = document.createElement("div");
+    box.id = "cs-crash";
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-labelledby", "cs-crash-title");
+    box.innerHTML =
+      '<div class="cs-crash-in"><h2 id="cs-crash-title">The game stopped</h2>' +
+      '<p>Something went wrong while it was running. Reloading usually gets it going again, and your saved progress is kept.</p>' +
+      '<p class="cs-crash-sent">A report with the error was sent, so it can be fixed.</p>' +
+      '<p class="cs-crash-why"></p>' +
+      '<div class="cs-crash-row"><button type="button" class="cs-crash-reload">Reload</button><a href="/games">Back to arcade</a></div></div>';
+    box.querySelector(".cs-crash-why").textContent = "Error: " + reason;
+    const style = document.createElement("style");
+    style.textContent =
+      "#cs-crash{position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;padding:24px;" +
+      "background:rgba(5,11,20,.92);color:#eef2f6;font:400 15px/1.5 'Schibsted Grotesk',system-ui,sans-serif}" +
+      "#cs-crash .cs-crash-in{max-width:440px}" +
+      "#cs-crash h2{margin:0 0 10px;font:700 34px/1.05 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.03em}" +
+      "#cs-crash p{margin:0 0 10px;color:#c9d2dc}" +
+      "#cs-crash .cs-crash-sent{color:#9aa6b4;font-size:13px}" +
+      "#cs-crash .cs-crash-why{color:#7f8c9c;font-size:12px;word-break:break-word}" +
+      "#cs-crash .cs-crash-row{display:flex;gap:16px;align-items:center;margin-top:18px}" +
+      "#cs-crash button{min-height:44px;padding:0 22px;border:0;border-radius:99px;background:#eef2f6;color:#050b14;font:500 15px/1 'Schibsted Grotesk',system-ui,sans-serif;cursor:pointer}" +
+      "#cs-crash a{color:#c9d2dc;min-height:44px;display:inline-flex;align-items:center}" +
+      "#cs-crash button:focus-visible,#cs-crash a:focus-visible{outline:2px solid #b7a6ff;outline-offset:2px}";
+    document.head.appendChild(style);
+    (document.body || document.documentElement).appendChild(box);
+    box.querySelector(".cs-crash-reload").onclick = () => location.reload();
+    box.querySelector(".cs-crash-reload").focus();
+  }
   window.alert = function (msg) {
     const text = String(msg == null ? "" : msg);
-    if (!crashSent && /error occurred running the Unity content|out of memory|could not allocate/i.test(text)) {
+    if (!/error occurred running the Unity content|out of memory|could not allocate/i.test(text)) return nativeAlert.apply(this, arguments);
+    if (!crashSent) {
       crashSent = true;
       const gfx = window.GamePerf ? "graphics " + window.GamePerf.mode + (window.GamePerf.software ? ", software drawing" : "") : "";
       try {
@@ -24,11 +82,12 @@
           method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ game: GAME, kind: "problem", website: "",
             note: "Automatic crash report: " + text.replace(/\s+/g, " ").slice(0, 360),
-            info: browserInfo() + (gfx ? ", " + gfx : "") + ", memory " + (navigator.deviceMemory || "?") + " GB" }),
+            info: browserInfo() + (gfx ? ", " + gfx : "") + ", memory " + (navigator.deviceMemory || "?") + " GB",
+            log: (text + "\n\n" + logText()).slice(0, 7900) }),
         }).catch(() => {});
       } catch (e) {}
     }
-    return nativeAlert.apply(this, arguments);
+    crashScreen(text);
   };
   // Typing in a text box here (the report form, the save code box). The game engines listen for keys on the
   // whole window and block them, so the box never got the letters. This runs before any game starts, so its
@@ -169,7 +228,7 @@
           const r = await fetch("/games/api/requests", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ game: GAME, note: note, kind: "problem", info: browserInfo(), website: "" }),
+            body: JSON.stringify({ game: GAME, note: note, kind: "problem", info: browserInfo(), log: logText().slice(0, 7900), website: "" }),
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.error || "The report did not send. Try again.");
