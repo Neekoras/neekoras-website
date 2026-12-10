@@ -1,29 +1,45 @@
 /*
  * Graphics setting for the Unity games, so slower computers keep up.
  *
- * Unity draws at window size x devicePixelRatio. "Sharp" draws at about 1x the window (Retina screens kept near
- * 1920 pixels wide, as before). "Smooth" draws at most 1280x720 and the browser scales the picture up to fill the
- * window: a little softer, much less work for the graphics chip. Slower computers start on Smooth. The choice is
- * kept per browser and can be changed in the cloud save panel while playing.
+ * Unity draws at window size x devicePixelRatio. Three settings:
+ *   Low    - at most 960x540 (about half the pixels of a 1366x768 Chromebook screen)
+ *   Medium - at most 1280x720
+ *   High   - about 1x the window (Retina screens kept near 1920 pixels wide)
+ * The browser scales the picture up to fill the window, so a lower setting looks softer but takes much less work
+ * from the graphics chip.
+ *
+ * The start depends on the device: Chromebooks and devices with 2 cores or 2 GB start on Low, 4 cores or 4 GB on
+ * Medium, everything else on High. While a game runs, the frame rate is checked: if it stays under 30 frames a
+ * second, the setting steps down one level (and starts there next time). A setting the player picks in the cloud
+ * save panel is never changed for them.
  *
  * Load this before the game starts. Pages that pass devicePixelRatio to createUnityInstance use GamePerf.ratio(),
  * and every page calls GamePerf.attach(instance.Module) once the game runs, so a change applies straight away.
  *
- *   <script src="/games/shared/perf.js?v=1"></script>
+ *   <script src="/games/shared/perf.js?v=2"></script>
  */
 (function () {
   if (window.GamePerf) return;
-  var KEY = "neekoras-graphics";
+  var PICKED = "neekoras-graphics";       // the player's own choice
+  var AUTO = "neekoras-graphics-auto";    // where the frame-rate check left it
+  var ORDER = ["low", "smooth", "sharp"];  // stored names; shown as Low / Medium / High
+  var LABEL = { low: "Low", smooth: "Medium", sharp: "High" };
   var realRatio = window.devicePixelRatio || 1;
   var nav = navigator;
-  var slow = (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) ||
-    (nav.deviceMemory && nav.deviceMemory <= 4) || /CrOS/.test(nav.userAgent);
+  var cores = nav.hardwareConcurrency || 8, memory = nav.deviceMemory || 8;
+  var start = /CrOS/.test(nav.userAgent) || cores <= 2 || memory <= 2 ? "low" : cores <= 4 || memory <= 4 ? "smooth" : "sharp";
 
-  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var mode = saved() === "smooth" || saved() === "sharp" ? saved() : (slow ? "smooth" : "sharp");
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var picked = ORDER.indexOf(read(PICKED)) >= 0 ? read(PICKED) : null;
+  var auto = ORDER.indexOf(read(AUTO)) >= 0 ? read(AUTO) : null;
+  // the frame-rate check only ever steps down, so it never starts above the device's own start
+  if (auto && ORDER.indexOf(auto) > ORDER.indexOf(start)) auto = null;
+  var mode = picked || auto || start;
 
   function ratio() {
     var w = window.innerWidth || 1280, h = window.innerHeight || 720;
+    if (mode === "low") return Math.min(realRatio, 1, 960 / w, 540 / h);
     if (mode === "smooth") return Math.min(realRatio, 1, 1280 / w, 720 / h);
     return Math.min(realRatio, Math.max(1, 1920 / w));
   }
@@ -51,12 +67,40 @@
     modules.forEach(function (m) { if ("devicePixelRatio" in m && m.devicePixelRatio !== r) m.devicePixelRatio = r; });
   });
 
-  function setMode(m) {
-    if (m !== "smooth" && m !== "sharp") return;
+  function setMode(m, byPlayer) {
+    if (ORDER.indexOf(m) < 0) return;
     mode = m;
-    try { localStorage.setItem(KEY, m); } catch (e) {}
+    if (byPlayer) { picked = m; write(PICKED, m); } else write(AUTO, m);
     apply();
     render();
+  }
+
+  // ---- frame-rate check: step down while the game keeps running under 30 frames a second ----
+  var watching = false;
+  function watch() {
+    if (watching) return;
+    watching = true;
+    var frames = 0, since = 0, slowWindows = 0, settle = performance.now() + 15000; // skip the first seconds of loading
+    function tick(t) {
+      if (picked) return;                                  // the player chose; leave it alone
+      if (document.hidden || t < settle) { frames = 0; since = t; return requestAnimationFrame(tick); }
+      frames++;
+      if (t - since >= 8000) {
+        var fps = frames * 1000 / (t - since);
+        slowWindows = fps < 30 ? slowWindows + 1 : 0;
+        frames = 0; since = t;
+        var i = ORDER.indexOf(mode);
+        if (slowWindows >= 2 && i > 0) {
+          console.info("[graphics] about " + Math.round(fps) + " fps, stepping down to " + LABEL[ORDER[i - 1]]);
+          setMode(ORDER[i - 1], false);
+          slowWindows = 0;
+          settle = t + 4000;                               // let the new size settle before measuring again
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    document.addEventListener("visibilitychange", function () { frames = 0; since = performance.now(); });
+    requestAnimationFrame(tick);
   }
 
   // ---- the switch in the cloud save panel ----
@@ -80,11 +124,11 @@
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", "Graphics");
     box.innerHTML = '<div class="cs-gfx-head">Graphics</div>' +
-      '<div class="cs-gfx-row"><button type="button" data-mode="smooth">Smooth</button><button type="button" data-mode="sharp">Sharp</button></div>' +
-      '<div class="cs-gfx-hint">Smooth draws a smaller picture so slower computers keep up. Sharp is crisper but harder to run.</div>';
+      '<div class="cs-gfx-row">' + ORDER.map(function (m) { return '<button type="button" data-mode="' + m + '">' + LABEL[m] + "</button>"; }).join("") + "</div>" +
+      '<div class="cs-gfx-hint">Lower draws a smaller picture so slower computers keep up. It lowers itself if the game runs slowly, until you pick one.</div>';
     box.addEventListener("click", function (e) {
       var b = e.target.closest("button");
-      if (b) { setMode(b.dataset.mode); b.blur(); }
+      if (b) { setMode(b.dataset.mode, true); b.blur(); }
     });
     var code = panel.querySelector("#cloudsave-code");
     if (code && code.nextSibling) panel.insertBefore(box, code.nextSibling); else panel.appendChild(box);
@@ -99,7 +143,10 @@
   window.GamePerf = {
     ratio: ratio,
     get mode() { return mode; },
-    setMode: setMode,
-    attach: function (module) { if (module && modules.indexOf(module) < 0) { modules.push(module); apply(); } },
+    setMode: function (m) { setMode(m, true); },
+    attach: function (module) {
+      if (module && modules.indexOf(module) < 0) { modules.push(module); apply(); }
+      watch();
+    },
   };
 })();
