@@ -172,6 +172,7 @@
   const DIR_MODE = 16895;  // S_IFDIR | 0777, what Cuphead creates its Cuphead/ folder with
   // Every Unity game on this site shares the "/idbfs" database, each in its own folder named
   // md5("https://neekoras.com/games/cuphead"). Only touch the save slots in that folder.
+  const OWN_DIR = "/idbfs/26639c000b966ad941b554cfac3ace53"; // this game's folder
   const SLOT_RE = /^\/idbfs\/26639c000b966ad941b554cfac3ace53\/Cuphead\/cuphead_player_data_v1_slot_\d\.sav$/;
   function isSaveKey(key) {
     return typeof key === "string" && SLOT_RE.test(key);
@@ -227,24 +228,38 @@
       req.onerror = () => { db.close(); reject(req.error); };
     });
   }
+  // Writes a snapshot over this game's folder, so it matches the snapshot exactly: save files the
+  // snapshot doesn't have are removed (otherwise a level from the old save would stay). Uses the
+  // original put/delete, because the hooks below block writes to this folder while restoring.
   async function writeSaveFiles(files) {
     const db = await openIdbfs();
     if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); throw new Error("Load the game once first, then restore."); }
     await new Promise((resolve, reject) => {
       const tx = db.transaction("FILE_DATA", "readwrite");
       const os = tx.objectStore("FILE_DATA");
-      const dirs = new Set();
-      for (const f of files) {
-        const key = "/idbfs/" + f.name;
-        // make sure every parent directory entry exists too (e.g. <dir>/Saves/Slot1)
-        for (let i = key.indexOf("/", 7); i > 0; i = key.indexOf("/", i + 1)) dirs.add(key.slice(0, i));
-        os.put({ timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
-      }
-      for (const dir of dirs) {
-        os.get(dir).onsuccess = (e) => {
-          if (!e.target.result) os.put({ timestamp: new Date(), mode: DIR_MODE, contents: undefined }, dir);
-        };
-      }
+      const wanted = new Set(files.map((f) => "/idbfs/" + f.name));
+      const keysReq = os.getAllKeys();
+      keysReq.onsuccess = () => {
+        for (const key of keysReq.result) {
+          if (!isSaveKey(key) || wanted.has(key)) continue;
+          os.get(key).onsuccess = (e) => {
+            const v = e.target.result;
+            if (v && v.mode === FILE_MODE) origDelete.call(os, key);
+          };
+        }
+        const dirs = new Set();
+        for (const f of files) {
+          const key = "/idbfs/" + f.name;
+          // make sure every parent directory entry exists too (e.g. <dir>/Saves/Slot1)
+          for (let i = key.indexOf("/", 7); i > 0; i = key.indexOf("/", i + 1)) dirs.add(key.slice(0, i));
+          origPut.call(os, { timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
+        }
+        for (const dir of dirs) {
+          os.get(dir).onsuccess = (e) => {
+            if (!e.target.result) origPut.call(os, { timestamp: new Date(), mode: DIR_MODE, contents: undefined }, dir);
+          };
+        }
+      };
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
@@ -357,7 +372,25 @@
   // ---- catch the game's own save writes as they land in /idbfs ----
   let restoring = false;
   const origPut = IDBObjectStore.prototype.put;
+  const origDelete = IDBObjectStore.prototype.delete;
+  const origGet = IDBObjectStore.prototype.get;
+  // While a restore is running, the game is still running too, and about once a second after it saves
+  // it copies its files from memory to this database: anything the restore added that the running game
+  // doesn't have gets deleted, and anything that differs gets written back. That wiped restored saves
+  // before the reload, so a friend's code started from the beginning. From the moment a restore starts
+  // until the page reloads, the game's writes to its own folder are turned into harmless reads.
+  function ownFolder(store, key) {
+    try {
+      return store.name === "FILE_DATA" && store.transaction.db.name === IDBFS_DB &&
+        typeof key === "string" && (key === OWN_DIR || key.startsWith(OWN_DIR + "/"));
+    } catch { return false; }
+  }
+  IDBObjectStore.prototype.delete = function (key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
+    return origDelete.apply(this, arguments);
+  };
   IDBObjectStore.prototype.put = function (value, key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
     const req = origPut.apply(this, arguments);
     try {
       if (!restoring && this.name === "FILE_DATA" && this.transaction.db.name === IDBFS_DB &&
@@ -410,8 +443,13 @@
     // Back up what's here first (skipped if it's already in the cloud), so a restore never loses it.
     clearTimeout(uploadTimer);
     await uploadSnapshot();
-    restoring = true;
-    await writeSaveFiles(files);
+    restoring = true; // from here until the reload, the running game can't write over the restore
+    try {
+      await writeSaveFiles(files);
+    } catch (e) {
+      restoring = false;
+      throw e;
+    }
     localStorage.setItem("cuphead-cloud-lasthash", await hashFiles(files));
     location.reload();
   }

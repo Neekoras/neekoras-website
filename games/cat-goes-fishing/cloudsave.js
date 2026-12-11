@@ -213,6 +213,7 @@
       req.onerror = () => { db.close(); reject(req.error); };
     });
   }
+  // Uses the original put/delete, because the hooks below block writes to this game's folder while restoring.
   async function writeSaveFiles(files) {
     const db = await openIdbfs();
     if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); throw new Error("Load the game once first, then restore."); }
@@ -223,13 +224,13 @@
       const existing = os.getAllKeys();
       existing.onsuccess = () => {
         // A browser that never saved has no folder yet; the game needs it to find the files.
-        if (!existing.result.includes(DIR)) os.put({ timestamp: new Date(), mode: DIR_MODE }, DIR);
+        if (!existing.result.includes(DIR)) origPut.call(os, { timestamp: new Date(), mode: DIR_MODE }, DIR);
         for (const key of existing.result) {
-          if (isSaveKey(key) && !keep.has(key)) os.delete(key);
+          if (isSaveKey(key) && !keep.has(key)) origDelete.call(os, key);
         }
         for (const f of files) {
           const key = "/_savedata/" + f.name;
-          if (isSaveKey(key)) os.put({ timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
+          if (isSaveKey(key)) origPut.call(os, { timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
         }
       };
       tx.oncomplete = resolve;
@@ -344,7 +345,25 @@
   // ---- catch the game's own save writes as they land in /idbfs ----
   let restoring = false;
   const origPut = IDBObjectStore.prototype.put;
+  const origDelete = IDBObjectStore.prototype.delete;
+  const origGet = IDBObjectStore.prototype.get;
+  // While a restore is running, the game is still running too, and about once a second after it saves
+  // it copies its files from memory to this database: anything the restore added that the running game
+  // doesn't have gets deleted, and anything that differs gets written back. That wiped restored saves
+  // before the reload, so a friend's code started from the beginning. From the moment a restore starts
+  // until the page reloads, the game's writes to its own folder are turned into harmless reads.
+  function ownFolder(store, key) {
+    try {
+      return store.name === "FILE_DATA" && store.transaction.db.name === IDBFS_DB &&
+        typeof key === "string" && (key === DIR || key.startsWith(DIR + "/"));
+    } catch { return false; }
+  }
+  IDBObjectStore.prototype.delete = function (key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
+    return origDelete.apply(this, arguments);
+  };
   IDBObjectStore.prototype.put = function (value, key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
     const req = origPut.apply(this, arguments);
     try {
       if (!restoring && this.name === "FILE_DATA" && this.transaction.db.name === IDBFS_DB &&
@@ -397,8 +416,13 @@
     // Back up what's here first (skipped if it's already in the cloud), so a restore never loses it.
     clearTimeout(uploadTimer);
     await uploadSnapshot();
-    restoring = true;
-    await writeSaveFiles(files);
+    restoring = true; // from here until the reload, the running game can't write over the restore
+    try {
+      await writeSaveFiles(files);
+    } catch (e) {
+      restoring = false;
+      throw e;
+    }
     localStorage.setItem("cat-goes-fishing-cloud-lasthash", await hashFiles(files));
     location.reload();
   }

@@ -174,7 +174,8 @@
   // Every Unity game on this site shares the "/idbfs" database, each in its own folder named
   // md5("https://neekoras.com/games/clustertruck"). Only touch Clustertruck's folder, so a backup
   // or restore here can never carry another game's save along with it.
-  const OWN_PREFS = "/idbfs/c218689ed15b967692afed1b88fe1b57/PlayerPrefs";
+  const OWN_DIR = "/idbfs/c218689ed15b967692afed1b88fe1b57";
+  const OWN_PREFS = OWN_DIR + "/PlayerPrefs";
   function isSaveKey(key) {
     return key === OWN_PREFS;
   }
@@ -263,6 +264,7 @@
       req.onerror = () => { db.close(); reject(req.error); };
     });
   }
+  // Uses the original put/delete, because the hooks below block writes to this game's folder while restoring.
   async function writeSaveFiles(files) {
     const db = await openIdbfs();
     if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); throw new Error("Load the game once first, then restore."); }
@@ -276,11 +278,11 @@
         if (dir && dir !== "/idbfs") {
           os.get(dir).onsuccess = (e) => {
             if (!e.target.result) {
-              os.put({ timestamp: new Date(), mode: 16877, contents: undefined }, dir);
+              origPut.call(os, { timestamp: new Date(), mode: 16877, contents: undefined }, dir);
             }
           };
         }
-        os.put({ timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
+        origPut.call(os, { timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
       }
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
@@ -398,7 +400,25 @@
   // ---- catch the game's own save writes as they land in /idbfs ----
   let restoring = false;
   const origPut = IDBObjectStore.prototype.put;
+  const origDelete = IDBObjectStore.prototype.delete;
+  const origGet = IDBObjectStore.prototype.get;
+  // While a restore is running, the game is still running too, and about once a second after it saves
+  // it copies its files from memory to this database: anything the restore added that the running game
+  // doesn't have gets deleted, and anything that differs gets written back. That wiped restored saves
+  // before the reload, so a friend's code started from the beginning. From the moment a restore starts
+  // until the page reloads, the game's writes to its own folder are turned into harmless reads.
+  function ownFolder(store, key) {
+    try {
+      return store.name === "FILE_DATA" && store.transaction.db.name === IDBFS_DB &&
+        typeof key === "string" && (key === OWN_DIR || key.startsWith(OWN_DIR + "/"));
+    } catch { return false; }
+  }
+  IDBObjectStore.prototype.delete = function (key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
+    return origDelete.apply(this, arguments);
+  };
   IDBObjectStore.prototype.put = function (value, key) {
+    if (restoring && ownFolder(this, key)) return origGet.call(this, key);
     const req = origPut.apply(this, arguments);
     try {
       if (!restoring && this.name === "FILE_DATA" && this.transaction.db.name === IDBFS_DB &&
@@ -448,8 +468,13 @@
     if (!resp.ok) { alert("Could not fetch snapshot (HTTP " + resp.status + ")"); return; }
     const files = parseZip(new Uint8Array(await resp.arrayBuffer())).filter((f) => isSaveKey("/idbfs/" + f.name));
     if (!files.length) { alert("That snapshot has no game save in it."); return; }
-    restoring = true;
-    await writeSaveFiles(files);
+    restoring = true; // from here until the reload, the running game can't write over the restore
+    try {
+      await writeSaveFiles(files);
+    } catch (e) {
+      restoring = false;
+      throw e;
+    }
     localStorage.setItem("clustertruck-cloud-lasthash", await hashFiles(files));
     location.reload();
   }
