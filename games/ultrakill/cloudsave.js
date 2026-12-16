@@ -212,10 +212,11 @@
   // Unity rewrites its "unity.*" values on every launch, so they don't count as a change (they are
   // still saved with everything else).
   const gameEntries = (prefs) => prefs.filter(([k]) => !k.startsWith("unity.")).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  // PlayerPrefs only holds settings (volume, difficulty pick). Level progress lives in its own
-  // files, so any file besides PlayerPrefs means there is progress worth keeping.
+  // Both builds keep progress under Saves/. The newer build also creates Preferences/ on
+  // startup, which by itself should not replace a cloud save.
   function hasProgress(files) {
-    return files.some((f) => f.name !== OWN_DIR.slice(7) + "/PlayerPrefs");
+    const savesDir = OWN_DIR.slice(7) + "/Saves/";
+    return files.some((file) => file.name.startsWith(savesDir) && file.name.endsWith(".bepis"));
   }
   async function readSaveFiles() {
     let db;

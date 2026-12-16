@@ -10,6 +10,7 @@ games/*/assets/
 games/deltarune/
 games/pacman/
 games/tetris/
+games/ultrakill/webgl-4.1/
 games/shared/fonts/
 *.bak*
 *.data
