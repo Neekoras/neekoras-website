@@ -24,6 +24,28 @@
             width: min(100vw, calc(100vh * 16 / 9));
             height: min(100vh, calc(100vw * 9 / 16));
         }
+
+        #content-status {
+            position: fixed;
+            z-index: 10;
+            left: 50%;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: calc(100vw - 120px);
+            padding: 10px 14px;
+            border: 1px solid #aea3cc;
+            border-radius: 8px;
+            background: #0d1521;
+            color: #eef2f6;
+            font: 14px/1.4 system-ui, sans-serif;
+            pointer-events: none;
+        }
+
+        #content-status a {
+            color: inherit;
+            pointer-events: auto;
+        }
     </style>
 </head>
 <body>
@@ -32,10 +54,15 @@
     <script>
         const gameLoader = GameLoader({
             title: "ULTRAKILL",
-            note: "Levels download as you play. The first load may take a minute.",
+            note: "The first visit downloads several hundred megabytes. Levels download as you play.",
         });
     </script>
     <canvas id="unity-canvas" tabindex="-1" hidden></canvas>
+    <div id="content-status" hidden>
+        <span id="content-message" role="status"></span>
+        <span id="content-bytes" aria-hidden="true"></span>
+        <a href="/games/ultrakill/" hidden>Reload</a>
+    </div>
     <script src="/games/shared/keylock.js?v=1" data-target="#unity-canvas"></script>
     <script src="/games/shared/tabpause.js?v=2"></script>
     <script src="/games/ultrakill/cloudsave.js?v=20261216"></script>
@@ -43,6 +70,69 @@
     <script>
         const canvas = document.querySelector("#unity-canvas");
         const port = "webgl-4.1/";
+        const statusPanel = document.querySelector("#content-status");
+        const message = document.querySelector("#content-message");
+        const byteCount = document.querySelector("#content-bytes");
+        const reloadLink = statusPanel.querySelector("a");
+        const addressables = new URL(port + "StreamingAssets/aa/", document.baseURI).href;
+        let downloads = 0;
+        let bytes = 0;
+        let downloadTimer;
+
+        function showDownload() {
+            const mb = Math.floor(bytes / 1048576);
+            const count = mb ? `(${mb} MB received)` : "";
+            if (statusPanel.hidden) message.textContent = "Downloading game content…";
+            if (byteCount.textContent !== count) byteCount.textContent = count;
+            statusPanel.hidden = false;
+        }
+
+        // Unity finishes starting before it requests the large Addressables files. Keep its
+        // own streaming path and show progress while the canvas can still be black.
+        function trackContent(module) {
+            const fetchWithProgress = module.fetchWithProgress;
+            module.fetchWithProgress = async (url, options) => {
+                if (!new URL(url, document.baseURI).href.startsWith(addressables)) {
+                    return fetchWithProgress(url, options);
+                }
+                if (downloads++ === 0) {
+                    bytes = 0;
+                    downloadTimer = setTimeout(() => {
+                        if (reloadLink.hidden) showDownload();
+                    }, 750);
+                }
+                let loaded = 0;
+                try {
+                    const response = await fetchWithProgress(url, {
+                        ...options,
+                        onProgress(event) {
+                            bytes += event.loaded - loaded;
+                            loaded = event.loaded;
+                            if (!statusPanel.hidden && reloadLink.hidden) showDownload();
+                            options.onProgress?.(event);
+                        },
+                    });
+                    if (!response.ok) showContentError();
+                    return response;
+                } catch (error) {
+                    if (!options.signal?.aborted) showContentError();
+                    throw error;
+                } finally {
+                    if (--downloads === 0) {
+                        clearTimeout(downloadTimer);
+                        if (reloadLink.hidden) statusPanel.hidden = true;
+                    }
+                }
+            };
+        }
+
+        function showContentError() {
+            message.textContent = "A game file could not be downloaded.";
+            byteCount.textContent = "";
+            reloadLink.hidden = false;
+            statusPanel.hidden = false;
+        }
+
         const script = document.createElement("script");
         script.src = port + "Build/WebGL.loader.js";
         script.onerror = () => gameLoader.fail("The game loader could not be downloaded.");
@@ -59,13 +149,21 @@
                     productVersion: "4.1",
                     autoSyncPersistentDataPath: true,
                     devicePixelRatio: Math.min(window.devicePixelRatio, 1.5),
-                }, progress => gameLoader.percent(progress));
+                    preRun: [trackContent],
+                    showBanner(text, type) {
+                        if (type === "error") gameLoader.fail(text);
+                        else console.warn(text);
+                    },
+                }, progress => {
+                    if (progress >= 0.9) gameLoader.starting();
+                    else gameLoader.percent(progress / 0.9);
+                });
                 TabPause.attach(instance.Module);
                 if (window.GamePerf) GamePerf.attach(instance.Module);
                 gameLoader.done();
             } catch (error) {
                 console.error(error);
-                gameLoader.fail();
+                gameLoader.fail(typeof error === "string" ? error : undefined);
             }
         };
         document.body.appendChild(script);
