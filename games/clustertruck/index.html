@@ -84,7 +84,7 @@
     <script>
       var gameLoader = GameLoader({
         title: "Clustertruck",
-        note: "The first load is about 180 MB, so give it a few minutes on a slow connection.",
+        note: "The first load downloads about 100 MB.",
       });
     </script>
     <div id="unity-container">
@@ -146,11 +146,8 @@
       //
       // ClusterTruckWEB.data (103 MB) and ClusterTruckWEB.wasm (84 MB) are each too big for hosts
       // that cap individual files (GitHub's limit is 100 MB), so they are uploaded as sequential
-      // byte-range chunks named  <file>.part1, .part2, ...  This downloads the chunks in order,
-      // concatenates them into a Blob, and hands Unity a blob: URL instead of the real path.
-      //
-      // If no .part1 exists next to a file, that file is used directly and untouched -- so this
-      // same page works both on a host with only the split parts and locally with the whole files.
+      // byte-range chunks named <file>.part1, .part2, ... . Download a few at a time,
+      // assemble them in order, and hand Unity a blob: URL.
       //
       // The wasm Blob MUST carry type "application/wasm": blob: URLs report their Blob's type as
       // the Content-Type, and WebAssembly.instantiateStreaming rejects anything else.
@@ -191,7 +188,7 @@
               chunks.push(buf); got = buf.length; onBytes(got);
             }
             if (got !== part.size) throw new Error("got " + got + " of " + part.size + " bytes");
-            return chunks;
+            return new Blob(chunks);
           } catch (e) {
             lastError = e;
             onBytes(-got);
@@ -204,12 +201,15 @@
       var objectUrls = [];
 
       async function resolveUrl(parts, mimeType, label, onBytes) {
-        var chunks = [];
-        for (var i = 0; i < parts.length; i++) {
-          statusText.textContent = "Downloading " + label + " (" + (i + 1) + "/" + parts.length + ")";
-          chunks = chunks.concat(await fetchPart(parts[i], onBytes));
+        var downloaded = [];
+        var concurrentParts = 3;
+        for (var i = 0; i < parts.length; i += concurrentParts) {
+          statusText.textContent = "Downloading " + label + " (" + i + "/" + parts.length + ")";
+          var batch = parts.slice(i, i + concurrentParts);
+          var blobs = await Promise.all(batch.map(function (part) { return fetchPart(part, onBytes); }));
+          downloaded.push(...blobs);
         }
-        var blob = new Blob(chunks, { type: mimeType });
+        var blob = new Blob(downloaded, { type: mimeType });
         var objUrl = URL.createObjectURL(blob);
         objectUrls.push(objUrl);
         return objUrl;
