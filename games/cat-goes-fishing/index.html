@@ -23,7 +23,8 @@
         // The game data comes in three parts. They are fetched up front (so the loading screen can show real
         // progress) and handed to the engine as one file when it asks for "game.unx".
         var UNX_PARTS = ["game.unx.aa", "game.unx.ab", "game.unx.ac"];
-        var UNX_BYTES = 20971520 + 20971520 + 11652520;
+        var UNX_SIZES = [20971520, 20971520, 11652520];
+        var UNX_BYTES = UNX_SIZES.reduce((total, size) => total + size, 0);
         var unxReady = null;
 
         // Saving more often. Saving is blocked while the line is out. When the cat goes back to resting, the game
@@ -45,19 +46,31 @@
         function loadUnx(onBytes) {
             if (unxReady) return unxReady;
             let loaded = 0;
-            unxReady = Promise.all(UNX_PARTS.map(async (name) => {
-                const res = await fetch(BUILD + name);
-                if (!res.ok) throw new Error("HTTP " + res.status + " for " + name);
-                const reader = res.body.getReader();
-                const chunks = [];
-                for (;;) {
-                    const step = await reader.read();
-                    if (step.done) break;
-                    chunks.push(step.value);
-                    loaded += step.value.length;
-                    onBytes(loaded);
+            unxReady = Promise.all(UNX_PARTS.map(async (name, index) => {
+                for (let attempt = 0; ; attempt++) {
+                    let received = 0;
+                    try {
+                        const res = await fetch(BUILD + name, { cache: attempt ? "reload" : "default" });
+                        if (!res.ok) throw new Error("HTTP " + res.status + " for " + name);
+                        const reader = res.body.getReader();
+                        const chunks = [];
+                        for (;;) {
+                            const step = await reader.read();
+                            if (step.done) break;
+                            chunks.push(step.value);
+                            received += step.value.length;
+                            loaded += step.value.length;
+                            onBytes(loaded);
+                        }
+                        if (received !== UNX_SIZES[index]) throw new Error("Unexpected size for " + name);
+                        return new Blob(chunks);
+                    } catch (error) {
+                        loaded -= received;
+                        onBytes(loaded);
+                        if (attempt === 2) throw error;
+                        await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+                    }
                 }
-                return new Blob(chunks);
             })).then((blobs) => new Blob(blobs).arrayBuffer()).then(fixSaves);
             return unxReady;
         }

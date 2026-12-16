@@ -198,13 +198,12 @@
         }
     </script>
     <script>
-        let totalBytes = 0;
         let loadedBytes = 0;
 
         // The jsDelivr copy comes from a GitHub repo that no longer exists, so any file the CDN
         // has dropped is fetched from the backup on this server instead.
         const HK_BACKUP = "https://neekoras.com/games/hollow-knight/files/";
-        async function fetchWithProgress(url) {
+        async function fetchWithProgress({ url, size }) {
             for (let attempt = 1; ; attempt++) {
                 let received = 0;
                 try {
@@ -222,13 +221,10 @@
                         chunks.push(value);
                         hkProgress.download(loadedBytes);
                     }
-                    const fullBuffer = new Uint8Array(received);
-                    let offset = 0;
-                    for (const chunk of chunks) {
-                        fullBuffer.set(chunk, offset);
-                        offset += chunk.length;
+                    if (received !== size) {
+                        throw new Error(`Expected ${size} bytes for ${url}, got ${received}`);
                     }
-                    return new Blob([fullBuffer]);
+                    return new Blob(chunks);
                 } catch (e) {
                     loadedBytes -= received;
                     hkProgress.download(loadedBytes);
@@ -239,14 +235,14 @@
             }
         }
         async function mergeFiles(fileParts, cacheKey, expectWasmMagic) {
-            const cached = await loadFromCache(cacheKey);
+            const cached = await loadFromCache(cacheKey).catch(() => null);
             if (cached) {
                 hkProgress.cached();
                 if (expectWasmMagic) {
                     const head = new Uint8Array(await cached.slice(0, 4).arrayBuffer());
                     const isWasm = head[0] === 0x00 && head[1] === 0x61 && head[2] === 0x73 && head[3] === 0x6d;
                     if (!isWasm) {
-                        await deleteFromCache(cacheKey);
+                        await deleteFromCache(cacheKey).catch(() => {});
                     } else {
                         return URL.createObjectURL(cached);
                     }
@@ -254,9 +250,13 @@
                     return URL.createObjectURL(cached);
                 }
             }
-            const buffers = await Promise.all(
-                fileParts.map(part => fetchWithProgress(part))
-            );
+            const buffers = [];
+            // Keep the number of live response streams bounded, especially on a cold load.
+            const concurrentParts = 6;
+            for (let i = 0; i < fileParts.length; i += concurrentParts) {
+                const batch = fileParts.slice(i, i + concurrentParts);
+                buffers.push(...await Promise.all(batch.map(fetchWithProgress)));
+            }
             const mergedBlob = new Blob(buffers);
             if (expectWasmMagic) {
                 const head = new Uint8Array(await mergedBlob.slice(0, 4).arrayBuffer());
@@ -265,7 +265,9 @@
                     throw new Error("Downloaded game data looked corrupted (bad magic bytes). Please reload.");
                 }
             }
-            await saveToCache(cacheKey, mergedBlob);
+            await saveToCache(cacheKey, mergedBlob).catch(error => {
+                console.warn("[loader] could not cache " + cacheKey, error);
+            });
             return URL.createObjectURL(mergedBlob);
         }
 
@@ -300,18 +302,18 @@
             }
         };
 
-        function getParts(file, start, end) {
+        function getParts(file, end, lastSize) {
             let parts = [];
-            for (let i = start; i <= end; i++) {
-                parts.push(file + ".part" + i);
+            for (let i = 1; i <= end; i++) {
+                parts.push({ url: file + ".part" + i, size: i === end ? lastSize : 20866662 });
             }
             return parts;
         }
         (async () => {
           try {
             const [dataUrl, wasmurl] = await Promise.all([
-                mergeFiles(getParts("Build/hktruffled.data", 1, 45), "hktruffled.data.v2", false),
-                mergeFiles(getParts("Build/hktruffled.wasm", 1, 2), "hktruffled.wasm.v2", true),
+                mergeFiles(getParts("Build/hktruffled.data", 45, 8756670), "hktruffled.data.v2", false),
+                mergeFiles(getParts("Build/hktruffled.wasm", 2, 9390603), "hktruffled.wasm.v2", true),
             ]);
             hkProgress.starting();
             var buildUrl = "Build";
@@ -385,7 +387,7 @@
                     canvas.style.display = "block";
                     if (window.hkCloudSaveInit) window.hkCloudSaveInit(unityInstance);
                 }).catch(async (message) => {
-                    await deleteFromCache("hktruffled.wasm.v2");
+                    await deleteFromCache("hktruffled.wasm.v2").catch(() => {});
                     hkProgress.fail();
                     alert(message);
                 });
