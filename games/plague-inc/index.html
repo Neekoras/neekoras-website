@@ -54,6 +54,10 @@
     </div>
     <script src="/games/shared/tabpause.js?v=2"></script>
     <script>
+        window.UNITY_CLOUDSAVE = { slug: "plague-inc", dir: "2cb3b42f0d07bcc87412d840ac5aecc9" };
+    </script>
+    <script src="/games/shared/unity-cloudsave.js?v=20261210"></script>
+    <script>
         var BUILD = "Build/";
 
         // Parts are saved in the browser after the first visit, so later visits skip the download.
@@ -157,6 +161,7 @@
             }, () => gameLoader.starting());
             URL.revokeObjectURL(dataUrl);
             URL.revokeObjectURL(wasmUrl);
+            window.UnityCloudSave?.started();
             gameLoader.done();
             TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
         })().catch((e) => {

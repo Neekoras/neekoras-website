@@ -16,6 +16,12 @@
   <meta name="HandheldFriendly" content="True">
   <meta name="MobileOptimized" content="320">
   <meta name="viewport" content="width=device-width, target-densitydpi=160dpi, initial-scale=1.0, maximum-scale=1, user-scalable=no, minimal-ui">
+  <style>
+    .save-panel { margin: 20px 0; border-block: 1px solid #bbada0; }
+    .save-panel summary { cursor: pointer; font-weight: bold; padding: 12px 0; }
+    .save-panel button { padding: 8px 12px; font: inherit; cursor: pointer; margin: 0 4px 6px 0; }
+    .save-panel output { display: block; font-size: .9em; }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -74,6 +80,14 @@
       </div>
     </div>
 
+    <details class="save-panel">
+      <summary>Save and restore</summary>
+      <p>Your board is saved in this browser. Download a copy to move it to another device.</p>
+      <button id="download-save" type="button">Download save</button>
+      <button id="restore-save" type="button">Restore save</button>
+      <input id="save-file" type="file" accept=".json,application/json" hidden>
+      <output id="save-status" role="status"></output>
+    </details>
     <p class="game-explanation">
       <strong class="important">How to play:</strong> Use your <strong>arrow keys</strong> to move the tiles. When two tiles with the same number touch, they <strong>merge into one!</strong>
     </p>
@@ -97,6 +111,7 @@
   <script src="js/local_storage_manager.js"></script>
   <script src="js/game_manager.js"></script>
   <script src="js/application.js"></script>
+  <script src="js/save-panel.js?v=1"></script>
   <script>
     // New Game, Keep going and Try again are links without an address; let Enter and Space press them.
     document.addEventListener("keydown", function (e) {
