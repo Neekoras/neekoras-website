@@ -155,6 +155,8 @@
                 productName: "Plague Inc",
                 productVersion: "1.18.3.2",
             }, () => gameLoader.starting());
+            URL.revokeObjectURL(dataUrl);
+            URL.revokeObjectURL(wasmUrl);
             gameLoader.done();
             TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
         })().catch((e) => {

@@ -142,6 +142,8 @@
                 productName: "Getting Over It",
                 productVersion: "1.7",
             }, () => gameLoader.starting());
+            URL.revokeObjectURL(dataUrl);
+            URL.revokeObjectURL(wasmUrl);
             gameLoader.done();
             TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
         })().catch((e) => {
