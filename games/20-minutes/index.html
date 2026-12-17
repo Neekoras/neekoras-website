@@ -38,8 +38,8 @@
     <script>
         var gameLoader = GameLoader({
             title: "20 Minutes Till Dawn",
-            totalBytes: 57697850, // the data file and wasm parts below
-            note: "The first load is about 55 MB, so give it a minute on a slow connection.",
+            totalBytes: 57819919, // decoded sizes of the data and wasm files
+            note: "The first load may take a moment on a slow connection.",
         });
     </script>
     <div id="unity-container">
@@ -47,12 +47,36 @@
     </div>
     <script src="/games/shared/tabpause.js?v=2"></script>
     <script>
-        // The game build is served from the upstream repository, pinned to one commit so every part matches.
-        var BUILD = "https://cdn.jsdelivr.net/gh/web-ports/20-minutes@e82366ecffd3ed46f804da050d02a44422986204/Build/";
+        // Playhop app 376031's Unity 2022 build ships the upgrade and evolution effects.
+        const BUILD = "Build/playhop-2022/";
+
+        // The engine expects these host callbacks. This launcher uses the game's local
+        // gamedata.json and the arcade's save panel in place of the platform SDK.
+        const unavailable = () => {};
+        const playerData = JSON.stringify({
+            playerAuth: "rejected", playerName: "unauthorized", playerId: "unauthorized",
+            playerPhoto: "unknown", payingStatus: "unknown",
+        });
+        Object.assign(window, {
+            ysdk: null,
+            environmentData: "null",
+            paymentsData: "none",
+            playerData,
+            cloudSaves: "noData",
+            InitGame: unavailable, FullAdShow: unavailable, StickyAdActivity: unavailable,
+            GetPayments: unavailable, BuyPayments: unavailable,
+            LoadCloud: unavailable, SaveCloud: unavailable, RequestingEnvironmentData: unavailable,
+            InitPlayer: unavailable, GetLeaderboardScores: unavailable, SetLeaderboardScores: unavailable,
+            Review: unavailable, PromptShow: unavailable, OpenAuthDialog: unavailable,
+        });
+        let gameInstance;
+        window.RewardedShow = () => queueMicrotask(() => {
+            gameInstance?.SendMessage("YandexGame", "ErrorVideo");
+        });
 
         // Streams a file, adding its bytes to the loading screen as they arrive.
-        var loadedBytes = 0;
-        async function fetchTracked(url) {
+        let loadedBytes = 0;
+        async function fetchTracked(url, type, expectedBytes) {
             const res = await fetch(url);
             if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);
             const reader = res.body.getReader();
@@ -64,32 +88,20 @@
                 loadedBytes += step.value.length;
                 gameLoader.download(loadedBytes);
             }
-            return new Blob(chunks);
-        }
-
-        // Fetches the numbered parts in order and joins them into one file the engine can read.
-        async function mergeFiles(name, count) {
-            const blobs = [];
-            for (let i = 1; i <= count; i++) {
-                blobs.push(await fetchTracked(BUILD + name + ".part" + i));
-            }
-            return URL.createObjectURL(new Blob(blobs));
+            const blob = new Blob(chunks, { type });
+            if (blob.size !== expectedBytes) throw new Error("Incomplete download: " + url);
+            return URL.createObjectURL(blob);
         }
 
         (async () => {
-            // Game data is served from here, not the CDN. It is the upstream file with two fixes:
-            // every upgrade's icon is filled in (the port only fixes the title-screen copies, so the
-            // in-game upgrade choices showed blank slots), and the two UI font atlases are stored
-            // uncompressed again so missing letters can be added at runtime instead of showing gaps.
-            // It also restores each upgrade's prerequisites (the port ships them empty, so third-tier
-            // upgrades were offered from the start).
-            // The rest of the build still comes from upstream.
-            const dataUrl = URL.createObjectURL(await fetchTracked("Build/20minutes.data?v=3"));
-            const wasmUrl = await mergeFiles("20minutes.wasm", 2);
+            const [dataUrl, wasmUrl] = await Promise.all([
+                fetchTracked(BUILD + "vsdone.data", "application/octet-stream", 15153674),
+                fetchTracked(BUILD + "vsdone.wasm", "application/wasm", 42666245),
+            ]);
 
             await new Promise((resolve, reject) => {
                 const script = document.createElement("script");
-                script.src = BUILD + "20minutes.loader.js";
+                script.src = BUILD + "vsdone.loader.js";
                 script.onload = resolve;
                 script.onerror = () => reject(new Error("Could not load the game loader."));
                 document.body.appendChild(script);
@@ -107,17 +119,19 @@
             resizeCanvas();
             window.addEventListener("resize", resizeCanvas);
             canvas.hidden = false;
-            const instance = await createUnityInstance(canvas, {
+            gameInstance = await createUnityInstance(canvas, {
                 dataUrl: dataUrl,
-                frameworkUrl: BUILD + "20minutes.framework.js",
+                frameworkUrl: BUILD + "vsdone.framework.js",
                 codeUrl: wasmUrl,
                 streamingAssetsUrl: "StreamingAssets",
                 companyName: "Flanne",
                 productName: "MinutesTillDawn",
                 productVersion: "0.6.6",
             }, () => gameLoader.starting());
+            URL.revokeObjectURL(dataUrl);
+            URL.revokeObjectURL(wasmUrl);
             gameLoader.done();
-            TabPause.attach(instance.Module); if (window.GamePerf) GamePerf.attach(instance.Module);
+            TabPause.attach(gameInstance.Module); if (window.GamePerf) GamePerf.attach(gameInstance.Module);
             if (window.UnityCloudSave) UnityCloudSave.started();
         })().catch((e) => {
             console.error(e);
