@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Half-Life: Uplink | neekoras arcade</title>
+  <meta name="description" content="Play Uplink, Valve's standalone Half-Life demo, in your browser.">
+  <link rel="stylesheet" href="/fonts/site.css">
+  <link rel="stylesheet" href="/games/shared/solo-fps.css?v=1">
+</head>
+<body data-game="half-life">
+  <script src="/games/shared/loader.js?v=1"></script>
+  <script src="/games/shared/tabpause.js?v=2"></script>
+  <main class="launch" id="launch">
+    <a href="/games">← Arcade</a>
+    <p class="edition">1999 · Standalone demo</p>
+    <h1>Half-Life: Uplink</h1>
+    <p>Play Valve’s original single-player mini-mission.</p>
+    <button id="play" type="button" disabled>Play</button>
+    <p class="hint">Keyboard and mouse · C to crouch · Save from the game menu</p>
+    <p class="credit"><a href="https://x8bitrain.github.io/webXash/">Demo provided by WebXash</a> · <a href="https://github.com/x8BitRain/webXash">Port source</a></p>
+  </main>
+  <canvas id="canvas" tabindex="0" aria-label="Half-Life game" hidden></canvas>
+  <script type="module" src="./play.js?v=3"></script>
+</body>
+</html>

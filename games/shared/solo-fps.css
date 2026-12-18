@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; }
+body { margin: 0; background: #050b14; color: #eef2f6; font: 400 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: 3px; }
+button { min-height: 44px; padding: 0 20px; border: 1px solid #495269; border-radius: 99px; background: #101c2e; color: inherit; font: inherit; cursor: pointer; }
+button:hover { border-color: #b7a6ff; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid #b7a6ff; outline-offset: 3px; }
+.launch { max-width: 640px; margin: 0 auto; padding: clamp(28px, 8vw, 84px) 24px; }
+.launch > a, .hint, .credit { color: #a8b4c1; font-size: 14px; }
+.edition { margin: clamp(32px, 8vw, 86px) 0 10px; color: #b7a6ff; font-size: 14px; }
+h1 { margin: 0; font-size: clamp(42px, 10vw, 78px); line-height: .95; letter-spacing: -.055em; }
+#play { margin-top: 12px; min-width: 100px; background: #eef2f6; color: #050b14; }
+.credit { margin-top: 30px; }
+#canvas { position: fixed; inset: 0; width: 100%; height: calc(100vh - 52px); height: calc(100dvh - 52px); object-fit: contain; background: #000; outline: 0; }
+body[data-game="doom"] #canvas { image-rendering: pixelated; }
+body[data-game="half-life"] #canvas { bottom: 52px; margin: auto; max-width: 960px; max-height: 720px; }
+.fps-controls { position: fixed; inset: auto 0 0; height: 52px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 8px; background: #081424; }
+.fps-controls a { margin-right: auto; padding: 0 8px; }
+.fps-dialog { width: min(460px, calc(100% - 32px)); margin: auto; border: 1px solid #3d4a61; border-radius: 14px; background: #101c2e; color: #eef2f6; padding: 22px; }
+.fps-dialog::backdrop { background: #0009; }
+.fps-dialog h2 { margin-top: 0; }
+.fps-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fps-dialog output { display: block; margin-top: 12px; }
