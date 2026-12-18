@@ -5,22 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DOOM | neekoras arcade</title>
   <meta name="description" content="Play the original first episode of DOOM in your browser.">
-  <link rel="stylesheet" href="/fonts/site.css">
-  <link rel="stylesheet" href="/games/shared/solo-fps.css?v=1">
+  <link rel="stylesheet" href="/games/shared/solo-fps.css?v=2">
 </head>
 <body data-game="doom">
-  <script src="/games/shared/loader.js?v=1"></script>
+  <script src="/games/shared/loader.js?v=8"></script>
   <script src="/games/shared/tabpause.js?v=2"></script>
-  <main class="launch" id="launch">
-    <a href="/games">← Arcade</a>
-    <p class="edition">1993 · Shareware</p>
-    <h1>DOOM</h1>
-    <p>Play Knee-Deep in the Dead, the original first episode.</p>
-    <button id="play" type="button" disabled>Play</button>
-    <p class="hint">Keyboard and mouse · F2 saves · F3 loads</p>
-    <p class="credit"><a href="/games/doom/Build/dwasm-v1/license.txt">Shareware notes</a> · <a href="https://github.com/GMH-Code/Dwasm/tree/ddf0347a4fc115b11ffb1c5710768b7c47c46698">Dwasm source</a> · <a href="https://commons.wikimedia.org/wiki/File:Doom_classic_box_art.png">Cover art</a> from Xbox México, cropped (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)</p>
-  </main>
+  <template id="credits">
+    <p class="fps-credits"><a href="/games/doom/Build/dwasm-v1/license.txt">Shareware notes</a> · <a href="https://github.com/GMH-Code/Dwasm/tree/ddf0347a4fc115b11ffb1c5710768b7c47c46698">Dwasm source</a> · <a href="https://commons.wikimedia.org/wiki/File:Doom_classic_box_art.png">Cover art</a> from Xbox México, cropped (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)</p>
+  </template>
   <canvas id="canvas" tabindex="0" aria-label="DOOM game" hidden></canvas>
-  <script type="module" src="./play.js?v=1"></script>
+  <script type="module" src="./play.js?v=2"></script>
 </body>
 </html>

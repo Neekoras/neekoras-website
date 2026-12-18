@@ -1,9 +1,11 @@
-import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=1";
+import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=2";
 
 const build = new URL("./Build/dwasm-v1/", import.meta.url);
 
 soloGame({
   title: "DOOM",
+  mount: "/dwasm",
+  extensions: ["dsg"],
   saveHint: "Use F2 or the game menu to save here. Use F3 to load a save.",
   async start({ canvas, loader }) {
     const [{ Archive }, archiveBytes] = await Promise.all([
@@ -30,7 +32,7 @@ soloGame({
     if (wad.length !== 4196020) throw new Error("The DOOM game data did not extract correctly.");
 
     loader.starting();
-    const fs = await new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error("DOOM took too long to start.")), 45_000);
       const fail = () => {
         clearTimeout(timeout);
@@ -38,7 +40,8 @@ soloGame({
       };
       window.Module = {
         canvas,
-        arguments: ["-iwad", "/doom1.wad", "-width", "640", "-height", "400"],
+        // Start the first map instead of the original title screen's recorded demo loop.
+        arguments: ["-iwad", "/doom1.wad", "-width", "640", "-height", "400", "-warp", "1", "1", "-skill", "3"],
         locateFile: name => new URL(name, build).href,
         onAbort: fail,
         onRuntimeInitialized() { FS.writeFile("/doom1.wad", wad); },
@@ -46,7 +49,7 @@ soloGame({
           clearTimeout(timeout);
           requestAnimationFrame(() => {
             TabPause.attach(Module);
-            resolve(FS);
+            resolve();
           });
         },
         captureMouse() {},
@@ -60,11 +63,5 @@ soloGame({
       script.onerror = fail;
       document.head.append(script);
     });
-    return {
-      fs,
-      root: "/dwasm",
-      matches: path => /^(?:[\w-]+\/)*[\w-]+\.dsg$/i.test(path),
-      flush: () => new Promise((resolve, reject) => fs.syncfs(error => error ? reject(error) : resolve())),
-    };
   },
 });

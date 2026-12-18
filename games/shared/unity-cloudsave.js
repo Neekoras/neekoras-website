@@ -1,9 +1,10 @@
 /*
- * Cloud saves for Unity WebGL games on neekoras.com, shared by the games that set
+ * Cloud saves for Emscripten games on neekoras.com, shared by the games that set
  * window.UNITY_CLOUDSAVE before loading this script:
  *
  *   window.UNITY_CLOUDSAVE = { slug: "tabs", dir: "<md5 of https://neekoras.com/games/tabs>", skip: ["modio-"] };
  *   ... once the game is running: UnityCloudSave.started();
+ *   Games with their own IDBFS mount can pass { slug, mount, extensions, canvas, saveHint } instead.
  *
  * Unity keeps each game's files (PlayerPrefs and any save files) in the browser's "/idbfs"
  * IndexedDB database (object store "FILE_DATA"), in a folder named md5(page URL without the
@@ -22,10 +23,18 @@
   const ICON_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const ICON_DOWNLOAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
   const CFG = window.UNITY_CLOUDSAVE || {};
-  if (!CFG.slug || !/^[0-9a-f]{32}$/.test(CFG.dir || "")) { console.warn("[cloudsave] UNITY_CLOUDSAVE is missing slug or dir"); return; }
+  const separateMount = Boolean(CFG.mount);
+  const validMount = separateMount
+    ? /^\/(?:[\w-]+\/)*[\w-]+$/.test(CFG.mount) && CFG.extensions?.length
+    : /^[0-9a-f]{32}$/.test(CFG.dir || "");
+  if (!CFG.slug || !validMount) {
+    console.warn("[cloudsave] Missing or invalid save mount configuration");
+    return;
+  }
   const API = "/games/" + CFG.slug + "/api";
   const SKIP = CFG.skip || [];
-  const IDBFS_DB = "/idbfs";
+  const IDBFS_DB = CFG.mount || "/idbfs";
+  const SAVE_PREFIX = separateMount ? "/" : "/idbfs/";
   const POLL_MS = 30000; // fallback only; the put hook below is the real trigger
   const DEBOUNCE_MS = 1500;
 
@@ -139,6 +148,7 @@
       const name = dec.decode(buf.subarray(pos + 30, pos + 30 + nameLen));
       const dataStart = pos + 30 + nameLen + extraLen;
       if (method !== 0) throw new Error("unsupported zip entry (not STORE): " + name);
+      if (dataStart + csize > buf.length) throw new Error("incomplete zip entry");
       files.push({ name, data: buf.subarray(dataStart, dataStart + csize) });
       pos = dataStart + csize;
     }
@@ -163,10 +173,17 @@
   const DIR_MODE = 16877;  // S_IFDIR | 0755
   // Every Unity game on this site shares the "/idbfs" database, each in its own folder. Only touch
   // this game's folder, and skip Unity's analytics and any folders the game page lists in `skip`.
-  const OWN_DIR = "/idbfs/" + CFG.dir;
+  const OWN_DIR = CFG.mount || "/idbfs/" + CFG.dir;
+  function isRegularFile(value) {
+    return value && (separateMount ? (value.mode & 0xf000) === 0x8000 : value.mode === FILE_MODE);
+  }
   function isSaveKey(key) {
     if (typeof key !== "string" || !key.startsWith(OWN_DIR + "/")) return false;
     const rel = key.slice(OWN_DIR.length + 1);
+    if (separateMount) {
+      const match = /^(?:[\w-]+\/)*[\w-]+\.([a-z]+)$/i.exec(rel);
+      return Boolean(match && CFG.extensions.includes(match[1].toLowerCase()));
+    }
     return !rel.startsWith("Unity/") && !SKIP.some((p) => rel.startsWith(p));
   }
 
@@ -210,7 +227,7 @@
   // Before that, only a save that differs from the first-run defaults is (see the top of this file).
   function worthUploading(hash) {
     const last = localStorage.getItem(LASTHASH_KEY);
-    if (last) return hash !== last;
+    if (last || separateMount) return hash !== last;
     const fresh = localStorage.getItem(FRESH_KEY);
     return !!fresh && hash !== fresh;
   }
@@ -238,8 +255,8 @@
           g.onsuccess = () => {
             const v = g.result;
             // only regular files have `.contents`; directory entries don't.
-            if (v && v.contents && v.mode === FILE_MODE && isSaveKey(key)) {
-              out.push({ name: key.replace(/^\/idbfs\//, ""), data: new Uint8Array(v.contents) });
+            if (isRegularFile(v) && v.contents) {
+              out.push({ name: key.slice(SAVE_PREFIX.length), data: new Uint8Array(v.contents) });
             }
             if (--pending === 0) { db.close(); resolve(out); }
           };
@@ -252,39 +269,44 @@
   // Writes a snapshot over this game's folder, so it matches the snapshot exactly: save files the
   // snapshot doesn't have are removed (otherwise a level from the old save would stay). Uses the
   // original put/delete, because the hooks below block writes to this folder while restoring.
-  async function writeSaveFiles(files) {
+  async function writeSaveFiles(files, replace) {
     const db = await openIdbfs();
-    if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); throw new Error("Load the game once first, then restore."); }
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction("FILE_DATA", "readwrite");
-      const os = tx.objectStore("FILE_DATA");
-      const wanted = new Set(files.map((f) => "/idbfs/" + f.name));
-      const keysReq = os.getAllKeys();
-      keysReq.onsuccess = () => {
-        for (const key of keysReq.result) {
-          if (!isSaveKey(key) || wanted.has(key)) continue;
-          os.get(key).onsuccess = (e) => {
-            const v = e.target.result;
-            if (v && v.mode === FILE_MODE) origDelete.call(os, key);
+    try {
+      if (!db.objectStoreNames.contains("FILE_DATA")) throw new Error("Load the game once first, then restore.");
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("FILE_DATA", "readwrite");
+        const os = tx.objectStore("FILE_DATA");
+        if (replace) {
+          const wanted = new Set(files.map((f) => SAVE_PREFIX + f.name));
+          const keysReq = os.getAllKeys();
+          keysReq.onsuccess = () => {
+            for (const key of keysReq.result) {
+              if (!isSaveKey(key) || wanted.has(key)) continue;
+              os.get(key).onsuccess = (e) => {
+                if (isRegularFile(e.target.result)) origDelete.call(os, key);
+              };
+            }
           };
         }
         const dirs = new Set();
+        const firstDir = separateMount ? OWN_DIR.length + 1 : SAVE_PREFIX.length;
         for (const f of files) {
-          const key = "/idbfs/" + f.name;
-          // make sure every parent directory entry exists too (e.g. <dir>/Saves/Slot1)
-          for (let i = key.indexOf("/", 7); i > 0; i = key.indexOf("/", i + 1)) dirs.add(key.slice(0, i));
+          const key = SAVE_PREFIX + f.name;
+          // Make sure parent directories inside this mount exist (e.g. <dir>/Saves/Slot1).
+          for (let i = key.indexOf("/", firstDir); i > 0; i = key.indexOf("/", i + 1)) dirs.add(key.slice(0, i));
           origPut.call(os, { timestamp: new Date(), mode: FILE_MODE, contents: f.data }, key);
         }
         for (const dir of dirs) {
           os.get(dir).onsuccess = (e) => {
-            if (!e.target.result) origPut.call(os, { timestamp: new Date(), mode: DIR_MODE, contents: undefined }, dir);
+            if (!e.target.result) origPut.call(os, { timestamp: new Date(), mode: DIR_MODE }, dir);
           };
         }
-      };
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error || new Error("Save write was aborted."));
+      });
+    } finally {
+      db.close();
+    }
   }
 
   function rawBytes(files) {
@@ -301,7 +323,7 @@
   }
   async function hashFiles(files) {
     const canon = files.map((f) => {
-      const prefs = parsePrefs(f.data);
+      const prefs = separateMount ? null : parsePrefs(f.data);
       return prefs ? { name: f.name, data: new TextEncoder().encode(JSON.stringify(gameEntries(prefs))) } : f;
     });
     const buf = rawBytes(canon);
@@ -312,6 +334,7 @@
   // ---- upload with change detection + debounce ----
   let uploadTimer = null;
   let uploading = false;
+  let uploadFinished;
   let uploadQueued = false;
   let uploadDeadline = 0;
   let lastCheck = Date.now();
@@ -321,9 +344,12 @@
   let statusEl = null;
   function setStatus(text) { if (statusEl) statusEl.textContent = text; }
 
-  async function uploadSnapshot(manual) {
+  async function uploadSnapshot(manual, beforeRestore = false) {
+    if (restoring && !beforeRestore) return;
     if (uploading) { uploadQueued = true; return; }
     uploading = true;
+    let finishUpload;
+    uploadFinished = new Promise(resolve => { finishUpload = resolve; });
     try {
       const files = await readSaveFiles();
       if (!files.length) {
@@ -369,6 +395,7 @@
       console.warn("[cloudsave] upload failed:", e);
     } finally {
       uploading = false;
+      finishUpload();
       uploadDeadline = 0;
       if (uploadQueued) { uploadQueued = false; scheduleUpload(); }
     }
@@ -411,7 +438,11 @@
   }
   IDBObjectStore.prototype.delete = function (key) {
     if (restoring && ownFolder(this, key)) return origGet.call(this, key);
-    return origDelete.apply(this, arguments);
+    const req = origDelete.apply(this, arguments);
+    if (separateMount && isSaveKey(key) && ownFolder(this, key)) {
+      this.transaction.addEventListener("complete", scheduleUpload);
+    }
+    return req;
   };
   IDBObjectStore.prototype.put = function (value, key) {
     if (restoring && ownFolder(this, key)) return origGet.call(this, key);
@@ -454,6 +485,11 @@
   const SETTLE_MS = 45000;
   window.UnityCloudSave = {
     started() {
+      if (separateMount) {
+        buildUi();
+        pollTick();
+        return;
+      }
       const record = async () => {
         try {
           if (localStorage.getItem(FRESH_KEY) || localStorage.getItem(LASTHASH_KEY)) { pollTick(); return; }
@@ -477,24 +513,68 @@
   }, 30000);
 
   // ---- restore ----
-  async function restore(name) {
-    if (!confirm("Replace the current save with this cloud snapshot? The page will reload.")) return;
-    const resp = await fetch(`${API}/saves/${name}?u=${viewUID}`);
-    if (!resp.ok) { alert("Could not fetch snapshot (HTTP " + resp.status + ")"); return; }
-    const files = parseZip(new Uint8Array(await resp.arrayBuffer())).filter((f) => isSaveKey("/idbfs/" + f.name));
-    if (!files.length) { alert("That snapshot has no game save in it."); return; }
-    // Back up what's here first (skipped if it's already in the cloud), so a restore never loses it.
-    clearTimeout(uploadTimer);
-    await uploadSnapshot();
+  async function applySaveFiles(files, replace) {
+    if (restoring) return;
     restoring = true; // from here until the reload, the running game can't write over the restore
     try {
-      await writeSaveFiles(files);
+      clearTimeout(uploadTimer);
+      await uploadFinished;
+      await uploadSnapshot(false, true);
+      const restoredHash = replace ? await hashFiles(files) : null;
+      await writeSaveFiles(files, replace);
+      if (restoredHash) localStorage.setItem(LASTHASH_KEY, restoredHash);
     } catch (e) {
       restoring = false;
       throw e;
     }
-    localStorage.setItem(LASTHASH_KEY, await hashFiles(files));
     location.reload();
+  }
+  async function restore(name) {
+    if (!confirm("Replace the current save with this cloud snapshot? The page will reload.")) return;
+    const resp = await fetch(`${API}/saves/${name}?u=${viewUID}`);
+    if (!resp.ok) { alert("Could not fetch snapshot (HTTP " + resp.status + ")"); return; }
+    const files = parseZip(new Uint8Array(await resp.arrayBuffer())).filter((f) => isSaveKey(SAVE_PREFIX + f.name));
+    if (!files.length) { alert("That snapshot has no game save in it."); return; }
+    await applySaveFiles(files, true);
+  }
+
+  function addLegacyRestore(panel) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.hidden = true;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Import old JSON backup";
+    button.onclick = () => input.click();
+    input.onchange = async () => {
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      button.disabled = true;
+      try {
+        if (file.size > 32 * 1024 * 1024) throw new Error("This backup is too large.");
+        const backup = JSON.parse(await file.text());
+        if (backup?.game !== CFG.slug || backup.version !== 1 || !Array.isArray(backup.files) || !backup.files.length) {
+          throw new Error("Choose a save backup for this game.");
+        }
+        const paths = new Set();
+        const files = backup.files.map(({ path, data }) => {
+          const key = OWN_DIR + "/" + path;
+          if (typeof path !== "string" || !isSaveKey(key) || paths.has(path) || typeof data !== "string") {
+            throw new Error("This backup contains an invalid save.");
+          }
+          paths.add(path);
+          return { name: key.slice(SAVE_PREFIX.length), data: Uint8Array.from(atob(data), char => char.charCodeAt(0)) };
+        });
+        if (confirm("Replace matching save slots with this backup? The page will reload.")) await applySaveFiles(files, false);
+      } catch (error) {
+        alert("Restore failed: " + error.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    panel.append(button, input);
   }
 
   // ---- toast + button pulse ----
@@ -659,7 +739,9 @@
         list.appendChild(bar);
       }
       if (!saves.length) {
-        list.innerHTML += '<div class="cs-empty">No cloud saves yet. Change a setting or make some progress and one appears here.</div>';
+        list.insertAdjacentHTML("beforeend", separateMount
+          ? '<div class="cs-empty">No cloud saves yet. Save in the game to create one.</div>'
+          : '<div class="cs-empty">No cloud saves yet. Change a setting or make some progress and one appears here.</div>');
         return;
       }
       for (const s of saves) {
@@ -708,16 +790,47 @@
       '<div class="cs-code-row"><code id="cloudsave-code-val"></code><button id="cloudsave-copy">Copy</button></div>' +
       '<div class="cs-code-row"><button id="cloudsave-file">Download code file</button><button id="cloudsave-upload">Upload code file</button></div>' +
       '<button id="cloudsave-enter">Enter a save code&hellip;</button></div>';
+    if (separateMount) {
+      const hint = document.createElement("p");
+      hint.className = "cs-code-hint";
+      hint.textContent = CFG.saveHint;
+      panel.querySelector("#cloudsave-sync").after(hint);
+      const info = document.createElement("details");
+      info.className = "fps-game-info";
+      const summary = document.createElement("summary");
+      summary.textContent = "Game info";
+      info.append(summary);
+      addLegacyRestore(info);
+      const credits = document.getElementById("credits");
+      if (credits) info.append(credits.content.cloneNode(true));
+      panel.append(info);
+    }
     const setPanel = (open) => {
+      if (open && separateMount && document.pointerLockElement) document.exitPointerLock();
       panelOpen = open;
       panel.style.display = open ? "block" : "none";
-      if (open) { refreshList(); updateSyncInfo(); }
+      if (open) {
+        refreshList();
+        updateSyncInfo();
+        if (separateMount) document.getElementById("cloudsave-now").focus();
+      }
+      else if (separateMount) CFG.canvas.focus();
     };
     const dropFocus = () => {
       const el = document.activeElement;
       if (el && el !== document.body && (btn.contains(el) || panel.contains(el))) el.blur();
     };
     btn.onclick = () => { setPanel(!panelOpen); btn.blur(); };
+    if (separateMount) window.addEventListener("keydown", (event) => {
+      const shortcut = (event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "KeyS";
+      if (shortcut || (panelOpen && event.key === "Escape")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) setPanel(shortcut && !panelOpen);
+      } else if (panelOpen) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
     document.addEventListener("click", (e) => {
       const t = e.target;
       if (panel.contains(t) || btn.contains(t)) return;
@@ -804,9 +917,9 @@
       refreshList();
     };
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", buildUi);
-  } else {
-    buildUi();
+  // Ports with a separate mount call started() after their save files are ready.
+  if (!separateMount) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildUi);
+    else buildUi();
   }
 })();

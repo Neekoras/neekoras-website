@@ -1,4 +1,4 @@
-import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=1";
+import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=2";
 
 const build = new URL("./Build/xash-v1/", import.meta.url);
 const upstream = "https://x8bitrain.github.io/webXash/hl/uplink.zip";
@@ -14,6 +14,8 @@ const libraries = {
   server: "hl_emscripten_wasm32-BA4c6TT5.wasm",
 };
 const renderer = "libref_webgl2-Cy5bKI3U.wasm";
+// This build writes saves inside the active game directory.
+const saveRoot = "/rodir/valve/save";
 
 async function verified(bytes) {
   if (bytes.length !== size) return false;
@@ -51,7 +53,9 @@ async function demoFiles(loader) {
 
 soloGame({
   title: "Half-Life: Uplink",
-  saveHint: "Use Save game in the Half-Life menu. F6 quicksaves and F7 quickloads.",
+  mount: saveRoot,
+  extensions: ["sav", "bmp"],
+  saveHint: "Use Save game in the Half-Life menu. F6 quicksaves, F7 quickloads, and C crouches.",
   async start({ canvas, loader }) {
     const [{ Xash3D }, { unzipSync }, zip, extrasResponse] = await Promise.all([
       import(new URL("index-DynD-a7q.js", build)),
@@ -102,12 +106,13 @@ soloGame({
     fs.writeFile("/rodir/valve/arcade.cfg", 'bind "F6" "save quick"\nbind "F7" "load quick"\nbind "c" "+duck"\n');
     fs.chdir("/rodir");
 
-    // This build writes into the active game directory, despite the wrapper's /rodir name.
-    const root = "/rodir/valve/save";
-    fs.mkdirTree(root);
-    fs.mount(fs.filesystems.IDBFS, { autoPersist: true }, root);
-    const sync = populate => new Promise((resolve, reject) => fs.syncfs(populate, error => error ? reject(error) : resolve()));
-    try { await sync(true); } catch (error) { console.warn("Could not read browser saves:", error); }
+    fs.mkdirTree(saveRoot);
+    fs.mount(fs.filesystems.IDBFS, { autoPersist: true }, saveRoot);
+    try {
+      await new Promise((resolve, reject) => fs.syncfs(true, error => error ? reject(error) : resolve()));
+    } catch (error) {
+      console.warn("Could not read browser saves:", error);
+    }
 
     loader.starting();
     let timeout;
@@ -120,6 +125,5 @@ soloGame({
       clearTimeout(timeout);
     }
     TabPause.attach(engine.em);
-    return { fs, root, matches: path => /^[\w-]+\.(sav|bmp)$/i.test(path), flush: () => sync(false) };
   },
 });
