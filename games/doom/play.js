@@ -1,4 +1,4 @@
-import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=2";
+import { downloadGameFile, soloGame } from "/games/shared/solo-fps.js?v=20261218.2";
 
 const build = new URL("./Build/dwasm-v1/", import.meta.url);
 

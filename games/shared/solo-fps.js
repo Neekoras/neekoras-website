@@ -54,7 +54,7 @@ export async function soloGame({ title, mount, extensions, saveHint, start }) {
       return;
     }
     window.UNITY_CLOUDSAVE = { slug: game, mount, extensions, canvas, saveHint };
-    const cloud = import("/games/shared/unity-cloudsave.js?v=20261218").catch(error => console.warn("Cloud saves could not load:", error));
+    const cloud = import("/games/shared/unity-cloudsave.js?v=20261218.2").catch(error => console.warn("Cloud saves could not load:", error));
     canvas.hidden = false;
     await start({ canvas, loader });
     loader.done();
