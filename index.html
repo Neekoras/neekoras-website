@@ -109,6 +109,23 @@ section{padding:clamp(72px,12vh,128px) var(--pad) 0}
 .rule{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .7s cubic-bezier(.33,1,.68,1)}
 .in .rule{transform:scaleX(1)}
 
+/* projects */
+.project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:20px}
+.project-grid article{position:relative;min-width:0;padding-bottom:15px;border-bottom:1px solid var(--edge);transition:border-color .2s}
+.project-art{display:block;width:100%;height:auto;aspect-ratio:5/3;border:1px solid var(--edge);border-radius:8px;object-fit:cover;background:var(--well)}
+.project-grid h3{margin-top:15px;font:500 clamp(22px,2.5vw,32px)/1.1 var(--sans);letter-spacing:-.035em}
+.project-grid p{max-width:35ch;color:var(--soft);margin-top:7px}
+.project-link{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.project-link::after{content:"";position:absolute;inset:0}
+.project-link span{color:var(--tint);font-size:20px;line-height:1}
+.project-link:focus-visible{outline:none}
+.project-link:focus-visible::after{outline:2px solid var(--glow);outline-offset:5px;border-radius:8px}
+.project-grid article:is(:hover,:focus-within){border-bottom-color:var(--glow)}
+#projects:focus{outline:none}
+@media (max-width:680px){
+  .project-grid{grid-template-columns:1fr;gap:26px}
+}
+
 /* work table */
 .th,.tr>.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 28px;gap:16px;align-items:baseline;width:100%;padding:0 12px}
 .th{padding-top:12px;padding-bottom:10px;color:var(--soft)}
@@ -178,13 +195,17 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
   .tr>.row{grid-template-columns:1fr 24px;padding:16px 12px}.tr .c3,.tr .c4{grid-column:1;grid-row:auto}.tr .plus{grid-column:2;grid-row:1}
   .more .inner{padding:0 12px 20px}
   .dna{grid-template-columns:repeat(50,minmax(0,1fr))}.exo{grid-template-columns:1fr}.focus{grid-template-columns:1fr}.focus article{border-right:0;border-bottom:1px solid var(--line);padding-left:0!important}.focus article:last-child{border-bottom:0}}
-@media (max-width:480px){.bar nav{width:100%;gap:0;justify-content:space-between}}
+@media (max-width:540px){.bar nav{width:100%;gap:0;justify-content:space-between}}
+@media (max-width:400px){
+  .bar{padding-inline:clamp(10px,7.5vw - 14px,16px)}
+  .bar nav{font-size:clamp(11px,3px + 2.5vw,13px);letter-spacing:-.02em}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important;transition-delay:0ms!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <a class="skip sm" href="#main">Skip to content</a>
-<div class="bar sm" id="bar"><nav><a href="#work">Hackathons</a><a href="#exonic">Exonic</a><a href="#focus">Research</a><a href="#contact">Contact</a><a href="/games">Games</a><i class="mark" id="mark" aria-hidden="true"></i></nav></div>
+<div class="bar sm" id="bar"><nav><a href="#projects">Projects</a><a href="#work">Hackathons</a><a href="#exonic">Exonic</a><a href="#focus">Research</a><a href="#contact">Contact</a><a href="/games">Games</a><i class="mark" id="mark" aria-hidden="true"></i></nav></div>
 
 <header class="hero" id="top">
   <canvas id="air" aria-hidden="true"></canvas>
@@ -197,6 +218,27 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
 </header>
 
 <main id="main">
+<section id="projects" class="rv" tabindex="-1" aria-labelledby="projects-title">
+  <div class="sh"><h2 id="projects-title">projects</h2><i class="rule"></i></div>
+  <div class="project-grid">
+    <article>
+      <img class="project-art" src="/img/projects/doubletake.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="https://shadow.neekoras.com/" target="_blank" rel="noopener" aria-describedby="doubletake-desc">Doubletake <span aria-hidden="true">↗</span></a></h3>
+      <p id="doubletake-desc">Make one 3D sculpture that shows a different message when you turn it 90°.</p>
+    </article>
+    <article>
+      <img class="project-art" src="/img/projects/threadprint.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="https://t3.neekoras.com/" target="_blank" rel="noopener" aria-describedby="threadprint-desc">Threadprint <span aria-hidden="true">↗</span></a></h3>
+      <p id="threadprint-desc">Turn your T3 Code activity into a year in review, from busy days to favorite models.</p>
+    </article>
+    <article>
+      <img class="project-art" src="/img/projects/arcade.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="/games" aria-describedby="arcade-desc">Arcade <span aria-hidden="true">→</span></a></h3>
+      <p id="arcade-desc">Play games like Celeste, Cuphead and 2048 right in your browser. No installs.</p>
+    </article>
+  </div>
+</section>
+
 <section id="work" class="rv">
   <div class="sh"><h2>hackathons</h2><i class="rule"></i></div>
   <p class="tally">I entered <b data-roll>15+</b> hackathons between December 2025 and March 2026, competed against <b data-roll>3,000+</b> hackers and won <b data-roll class="won">$20,205</b> in cash and credits.</p>
@@ -384,13 +426,18 @@ function goRow(i) {
   const go = (sel) => () => document.querySelector(sel).scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
   const link = (u) => () => window.open(u, "_blank", "noopener");
   const ITEMS = [
-    ...[["Top", "#top"], ["Hackathons", "#work"], ["Exonic", "#exonic"], ["Research", "#focus"], ["Contact", "#contact"]].map(([l, s]) => ({ g: "Go to", l, h: "Section", run: go(s) })),
+    { g: "Go to", l: "Top", h: "Section", run: go("#top") },
+    { g: "Go to", l: "Projects", h: "Section", run: () => $('#bar a[href="#projects"]').click() },
+    ...[["Hackathons", "#work"], ["Exonic", "#exonic"], ["Research", "#focus"], ["Contact", "#contact"]].map(([l, s]) => ({ g: "Go to", l, h: "Section", run: go(s) })),
+    ...Array.from(document.querySelectorAll("#projects .project-link"), (a) => ({
+      g: "Projects", l: a.firstChild.textContent.trim(), h: a.origin === location.origin ? a.pathname : a.hostname,
+      kw: document.getElementById(a.getAttribute("aria-describedby")).textContent, run: () => a.click()
+    })),
     ...WORK.map((w, i) => ({ g: "Hackathons", l: w.t, h: w.minor ? "Event page ↗" : w.r, kw: [w.k, w.hl, w.d].join(" "), run: w.minor ? link(w.u) : () => goRow(i) })),
     { g: "Links", l: "Email me", h: "nickylin211@gmail.com", kw: "contact mail reach get in touch", run: () => (location.href = "mailto:nickylin211@gmail.com") },
     { g: "Links", l: "GitHub", h: "Neekoras ↗", run: link("https://github.com/Neekoras") },
     { g: "Links", l: "LinkedIn", h: "Nicholas Lin ↗", run: link("https://www.linkedin.com/in/nicholas-lin-086600390/") },
     { g: "Links", l: "Exonic tournament", h: "exonic.ai ↗", run: link("https://www.exonic.ai/tournament") },
-    { g: "Links", l: "Games", h: "neekoras.com/games", kw: "arcade play", run: () => (location.href = "/games") },
   ];
   let shown = [], sel = 0, back = null;
   function draw() {

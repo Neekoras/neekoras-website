@@ -61,10 +61,39 @@ h1,h2{text-wrap:balance}
 .find:focus-within{border-color:var(--glow);box-shadow:0 1px 0 var(--glow)}
 .find input{flex:1;min-width:0;height:44px;background:none;border:0;color:var(--ink);font:400 15px/1 var(--sans);outline:0}
 .find input::placeholder{color:var(--soft)}
-.find input::-webkit-search-cancel-button{display:none}
+.find input:not(:placeholder-shown)~kbd{display:none}
 .find kbd{font:400 12px/1 ui-monospace,monospace;color:var(--soft);padding:4px 7px;border-radius:5px;background:var(--line)}
 .find .n{font:400 13px/1 var(--sans);color:var(--soft);white-space:nowrap}
 
+/* Library views use the same links as the original shelf. */
+.filters{display:flex;align-items:center;gap:clamp(14px,2vw,30px);border-bottom:1px solid var(--edge);margin-bottom:28px}
+.filters[hidden]{display:none}
+.filters button,.star{font:500 15px/1 var(--sans);color:var(--soft);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.filters button:hover,.filters button[aria-pressed=true]{color:var(--ink)}
+.filters button[aria-pressed=true]{box-shadow:inset 0 -2px var(--sig)}
+.filters [value=favorites]{margin-left:auto}
+.library-note{color:var(--tint);margin-bottom:18px}
+.tile{position:relative;min-width:0;display:flex;flex-direction:column}
+.tile[hidden]{display:none}
+.tile .g{flex:1}
+.star{position:absolute;top:0;right:0;width:44px;display:grid;place-items:center;color:white}
+.star svg{width:32px;height:32px;padding:7px;background:rgba(5,11,20,.84);border-radius:50%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star:hover,.star[aria-pressed=true]{color:var(--sig)}
+.star[aria-pressed=true] svg{fill:currentColor}
+.lbl .size{font-size:12px;line-height:1.4;color:var(--tint);font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+  .filters{flex-wrap:wrap;justify-content:space-between;gap:0 8px;margin-bottom:20px}
+  .filters button{font-size:14px}
+  .filters [value=favorites]{margin-left:0}
+  .find input{font-size:16px}
+}
+@media(max-width:560px){
+  .filters{display:grid;grid-template-columns:repeat(4,auto);column-gap:10px}
+  .filters button{justify-self:start}
+  .filters [value=controller]{grid-column:1/3;grid-row:2}
+  .filters [value=favorites]{grid-column:3;grid-row:2}
+  .filters [value=recent]{grid-column:4;grid-row:2}
+}
 /* the shelf */
 .shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(22px,2.6vw,40px) clamp(14px,1.8vw,26px);padding-bottom:clamp(72px,10vw,140px)}
 .g{display:flex;flex-direction:column;gap:12px;min-width:0;animation:drop .5s var(--out) both;animation-delay:calc(min(var(--i,0),8)*35ms)}
@@ -77,8 +106,8 @@ h1,h2{text-wrap:balance}
 .art.fit{background:var(--c)}.art.fit img{object-fit:contain;padding:11%}
 .art.pad{background:#171233;display:grid;place-items:center}
 .art.pad img{width:58%;height:auto}
-.g:nth-child(4n+1){--r:-1.1deg}.g:nth-child(4n+2){--r:.8deg}.g:nth-child(4n+3){--r:-.5deg}.g:nth-child(4n){--r:1.3deg}
-.g:nth-child(7n){--r:-1.6deg}.g:nth-child(1){--r:-.7deg}
+.shelf>:nth-child(4n+1){--r:-1.1deg}.shelf>:nth-child(4n+2){--r:.8deg}.shelf>:nth-child(4n+3){--r:-.5deg}.shelf>:nth-child(4n){--r:1.3deg}
+.shelf>:nth-child(7n){--r:-1.6deg}.shelf>:nth-child(1){--r:-.7deg}
 .lbl{display:flex;flex-direction:column;gap:3px;padding:0 2px}
 .lbl b{font:700 clamp(15px,1.25vw,18px)/1.15 var(--sans);letter-spacing:-.015em}
 .lbl .sub{font-size:13px;line-height:1.35;color:var(--soft)}
@@ -89,35 +118,31 @@ h1,h2{text-wrap:balance}
 .dh{padding-top:clamp(40px,6vw,72px);padding-bottom:clamp(26px,3.2vw,44px);border-top:1px solid var(--line)}
 .dh h2{font:900 clamp(40px,6.4vw,88px)/.9 var(--sans);letter-spacing:-.05em;text-transform:lowercase}
 .dh p{margin-top:18px;max-width:40ch;color:var(--soft)}
-.daily .art{background:#0d1420}
-.daily .art.fit{background:var(--c)}.daily .art.fit img{padding:17%}.daily .art.wide img{padding:9%}
-.daily .g:first-child{grid-column:auto;grid-row:auto}
-.daily .g:first-child .art{aspect-ratio:1;flex:none}
-.daily .g:first-child .lbl b{font-size:clamp(15px,1.25vw,18px)}
-@media (hover:none){.daily .g .play{display:none}}
-
-/* first card takes a 2x2 slot */
-.g:first-child{grid-column:span 2;grid-row:span 2}
-.g:first-child .art{aspect-ratio:auto;flex:1;min-height:0}
-.g:first-child .art.pad img{width:auto;height:68%}
-.g:first-child .lbl b{font-size:clamp(19px,1.9vw,27px)}
+.g[target="_blank"] .art{background:#0d1420}
+.g[target="_blank"] .art.fit{background:var(--c)}.g[target="_blank"] .art.fit img{padding:17%}.g[target="_blank"] .art.wide img{padding:9%}
+#shelf .g[target="_blank"] .sub::after{content:" · Daily ↗";color:var(--tint)}
+@media(min-width:761px) and (pointer:fine){
+  #shelf.featured>.tile:first-child{grid-column:span 2;grid-row:span 2}
+  #shelf.featured>.tile:first-child .art{aspect-ratio:auto;flex:1;min-height:0}
+  #shelf.featured>.tile:first-child .art.pad img{width:auto;height:68%}
+  #shelf.featured>.tile:first-child b{font-size:clamp(19px,1.9vw,27px)}
+}
 
 @media (hover:hover){
   .play{opacity:0;transform:translateY(6px);transition:opacity .15s,transform .2s var(--out)}
   .g:hover .play,.g:focus-visible .play{opacity:1;transform:none}
   .g:hover .art,.g:focus-visible .art{transform:perspective(900px) translateY(-10px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(calc(var(--r,0deg)*var(--flat,-2))) scale(1.025);
     box-shadow:0 34px 50px -28px color-mix(in srgb,var(--c,#000) 70%,transparent)}
-  .g:first-child:hover .art,.g:first-child:focus-visible .art{transform:perspective(1400px) translateY(-10px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(calc(1.2deg*var(--flat,-2)/-2)) scale(1.012)}
   .g.lean .art{transition:transform .18s ease-out,box-shadow .3s var(--out)}
 }
-@media (hover:none){.g:not(:first-child) .play{display:none}}
+@media (hover:none){.g .play{display:none}}
 .g:focus-visible{outline:0}
 .g:focus-visible .art{outline:2px solid var(--glow);outline-offset:2px}
 .g:active .art{transition-duration:.12s;transform:rotate(var(--r,0deg)) scale(.985)}
 
 .none{grid-column:1/-1;padding:clamp(40px,8vw,96px) 0;font-size:clamp(20px,2.4vw,30px);line-height:1.3;max-width:26ch}
-.none[hidden]{display:none}
-.none q{quotes:"\201C" "\201D";color:var(--soft)}
+.none[hidden],.none button[hidden]{display:none}
+.none{overflow-wrap:anywhere}
 .none button{display:block;margin-top:18px;min-height:44px;padding:0;background:none;border:0;color:var(--ink);font:400 15px/1 var(--sans);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:4px;cursor:pointer;transition:text-decoration-color .15s}
 .none button:hover{text-decoration-color:var(--ink)}
 
@@ -157,8 +182,6 @@ h1,h2{text-wrap:balance}
   .find{width:100%}.find kbd{display:none}
   .ask{grid-template-columns:1fr}
   .art{border-radius:11px}
-  .g:first-child .art{aspect-ratio:1.25;flex:none}
-  .g:first-child .art.pad img{height:66%}
   .play{left:8px;bottom:8px;padding:6px 10px;font-size:12px}
 }
 @media (max-width:480px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -181,7 +204,7 @@ h1,h2{text-wrap:balance}
   <div class="under">
     <p>26 games that run right here in the tab. No installs, no accounts. <a href="/games/numworks/">Got a NumWorks? There are games for the calculator too.</a></p>
     <label class="find">
-      <input id="find" name="q" type="search" placeholder="Find a game…" aria-label="Find a game" autocomplete="off" spellcheck="false">
+      <input id="find" name="q" type="search" placeholder="Find a game…" aria-label="Find a game" autocomplete="off" spellcheck="false" maxlength="80">
       <span class="n" id="count" aria-live="polite"></span><kbd aria-hidden="true">/</kbd>
     </label>
   </div>
@@ -189,6 +212,16 @@ h1,h2{text-wrap:balance}
 </div>
 
 <main id="main">
+<div class="wrap filters" id="filters" role="group" aria-label="Browse games" hidden>
+  <button value="all">All</button>
+  <button value="touch">Touch</button>
+  <button value="keyboard">Keyboard</button>
+  <button value="mouse">Mouse</button>
+  <button value="controller">Controller</button>
+  <button value="favorites">Favorites</button>
+  <button value="recent">Recent</button>
+</div>
+<p class="wrap sm library-note" id="library-note" role="status" hidden>Storage is unavailable. Favorites and recent games only last until you leave this page.</p>
 <div class="wrap shelf" id="shelf">
   <a class="g" href="/games/celeste/" style="--c:#e2302f" data-n="celeste precision platformer">
     <span class="art px pad"><img src="/img/games/celeste.png" alt="" width="400" height="400" decoding="async" fetchpriority="high"><span class="play sm">Play</span></span>
@@ -212,7 +245,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/pokerogue/" style="--c:#9675ba" data-n="pokerogue roguelite">
     <span class="art px"><img src="/img/games/pokerogue.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">PokeRogue</b><span class="sub">Roguelite, saves in your browser</span></span>
+    <span class="lbl"><b translate="no">PokeRogue</b><span class="sub">Roguelite, keyboard, controller &amp; touch on supported devices</span></span>
   </a>
   <a class="g" href="/games/clustertruck/" style="--c:#e0912f" data-n="clustertruck platformer">
     <span class="art"><img src="/img/games/clustertruck.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -220,7 +253,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/omori/" style="--c:#c9d1dc" data-n="omori rpg">
     <span class="art"><img src="/img/games/omori.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">OMORI</b><span class="sub">RPG, keyboard &amp; mouse</span></span>
+    <span class="lbl"><b translate="no">OMORI</b><span class="sub">RPG, keyboard, mouse &amp; touch</span></span>
   </a>
   <a class="g" href="/games/ultrakill/" style="--c:#e3200f" data-n="ultrakill fps">
     <span class="art"><img src="/img/games/ultrakill.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -240,7 +273,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/deltarune/" style="--c:#8f9bb0" data-n="deltarune rpg">
     <span class="art"><img src="/img/games/deltarune.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Deltarune</b><span class="sub">RPG, keyboard</span></span>
+    <span class="lbl"><b translate="no">Deltarune</b><span class="sub">RPG, keyboard &amp; touch</span></span>
   </a>
   <a class="g" href="/games/undertale/" style="--c:#e23a3a" data-n="undertale rpg">
     <span class="art px"><img src="/img/games/undertale.svg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -293,15 +326,16 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/pacman/" style="--c:#ffd21f" data-n="pac-man maze">
     <span class="art"><img src="/img/games/pacman.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Pac-Man</b><span class="sub">Maze, keyboard &amp; touch</span></span>
+    <span class="lbl"><b translate="no">Pac-Man</b><span class="sub">Maze, keyboard</span></span>
   </a>
   <div class="none" id="none" hidden>
-    <span>Nothing called <q id="none-q"></q> on the shelf yet.</span>
+    <span id="none-message"></span>
+    <button type="button" id="reset">Show all games</button>
     <button type="button" id="none-ask">Ask me to add it</button>
   </div>
 </div>
 
-<section class="wrap dh" id="dailies">
+<section class="wrap dh" id="dailies" tabindex="-1">
   <h2>Dailies</h2>
   <p>One new puzzle a day. These are played on their own sites and open in a new tab.</p>
 </section>
@@ -443,9 +477,62 @@ h1,h2{text-wrap:balance}
 <script>
 (function(){
   var cards=[].slice.call(document.querySelectorAll('.g')),find=document.getElementById('find'),count=document.getElementById('count'),
-      none=document.getElementById('none'),noneQ=document.getElementById('none-q'),game=document.getElementById('ask-game'),
+      none=document.getElementById('none'),message=document.getElementById('none-message'),game=document.getElementById('ask-game'),
       shelf=document.getElementById('shelf'),daily=document.getElementById('daily'),dh=document.getElementById('dailies');
-  cards.forEach(function(c,i){c.style.setProperty('--i',i)});
+  var filters=document.getElementById('filters'),view='all',note=document.getElementById('library-note');
+  // Rounded core payloads from loader manifests. Only label estimated transfers as downloads.
+  var sizes={
+    celeste:'~600 MB download · Desktop recommended',cuphead:'~1.9 GB download',
+    'hollow-knight':'~957 MB of game files',silksong:'~2 GB as you play',
+    stardew:'~140 MB, ~637 MB with music',clustertruck:'~107 MB download',
+    doom:'~7 MB of game files','half-life':'~40 MB of game files',forager:'~96 MB download',
+    deltarune:'~31 to 196 MB per chapter',undertale:'~95 MB of game files',
+    'snow-rider':'~18 MB download',tabs:'~1.7 to 1.8 GB of game files',
+    '20-minutes':'~22 MB download',inscryption:'~1.6 GB of game files',
+    'getting-over-it':'~605 MB download','plague-inc':'~284 MB download',
+    'retro-bowl':'~4 MB of game files','2048':'Under 1 MB of game files',pacman:'Under 1 MB of game files'
+  };
+  function normalize(text){return text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')}
+  function read(key){
+    try{
+      var list=JSON.parse(localStorage.getItem('arcade.'+key)||'[]');
+      return Array.isArray(list)?list.filter(function(id){return typeof id==='string'}):[];
+    }catch(e){if(e.name!=='SyntaxError')note.hidden=false;return []}
+  }
+  var favorites=read('favorites'),recent=read('recent');
+  function save(key,list){
+    try{localStorage.setItem('arcade.'+key,JSON.stringify(list))}catch(e){note.hidden=false}
+  }
+  function remember(id){
+    recent=[id].concat(recent.filter(function(x){return x!==id})).slice(0,12);
+    save('recent',recent);
+    // Finish native link activation before moving a game opened in a new tab.
+    if(view==='recent')setTimeout(function(){if(view==='recent')select(view)},0);
+  }
+  var entries=cards.map(function(c,i){
+    var id=c.getAttribute('href'),title=c.querySelector('b').textContent,controls=c.querySelector('.sub').textContent;
+    var size=sizes[id.split('/')[2]],tile=document.createElement('div'),star=document.createElement('button');
+    c.style.setProperty('--i',i);
+    if(size){
+      var label=document.createElement('span');label.className='size';label.textContent=size;
+      c.querySelector('.lbl').appendChild(label);
+    }
+    tile.className='tile';c.before(tile);tile.append(c,star);
+    star.className='star';star.setAttribute('aria-label','Favorite '+title);
+    star.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>';
+    star.addEventListener('click',function(){
+      if(favorites.includes(id))favorites=favorites.filter(function(x){return x!==id});else favorites.push(id);
+      save('favorites',favorites);run();
+      if(tile.hidden)filters.querySelector('[value=favorites]').focus();
+    });
+    c.addEventListener('click',function(){remember(id)});
+    c.addEventListener('auxclick',function(e){if(e.button===1)remember(id)});
+    var keywords=[title,c.dataset.n,controls];
+    if(controls.includes('touch'))keywords.push('mobile','phone');
+    return {id:id,link:c,tile:tile,star:star,group:tile.parentNode,controls:controls,
+      text:keywords.map(normalize).join(' ')};
+  });
+  filters.hidden=false;
 
   // cards lean toward the pointer: the corner under it dips, and the fixed counter-tilt is dropped while it does
   if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)cards.forEach(function(c,i){
@@ -462,24 +549,73 @@ h1,h2{text-wrap:balance}
 
   // filter the shelf as you type; "/" jumps to the field, Enter opens a single match
   function run(){
-    var q=find.value.trim().toLowerCase(),n=0;
-    cards.forEach(function(c){var hit=!q||c.dataset.n.indexOf(q)>-1;c.hidden=!hit;if(hit)n++});
-    count.textContent=q?n+' of '+cards.length:'';
-    none.hidden=n>0;noneQ.textContent=find.value.trim();
-    var shown=function(box){return cards.some(function(c){return c.parentNode===box&&!c.hidden})};
-    shelf.hidden=n>0&&!shown(shelf);daily.hidden=dh.hidden=!shown(daily);
+    var q=find.value.trim(),terms=q.split(/\s+/).map(normalize).filter(Boolean),n=0,local=0;
+    filters.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.value===view)});
+    entries.forEach(function(item){
+      var saved=favorites.includes(item.id),rank=recent.indexOf(item.id);
+      var match=view==='all'||(view==='favorites'?saved:view==='recent'?rank>=0:item.controls.includes(view));
+      item.star.setAttribute('aria-pressed',saved);
+      var found=!q||(terms.length&&terms.every(function(t){return item.text.includes(t)}));
+      item.tile.hidden=!match||!found;
+      if(!item.tile.hidden){n++;if(item.tile.parentNode===shelf)local++}
+    });
+    count.textContent=q||view!=='all'?n+' of '+cards.length:'';
+    none.hidden=n>0;
+    message.textContent=q?'No matches for “'+q+'”.':view==='favorites'?'Select a star to save a favorite here.':'Open a game to see it here.';
+    document.getElementById('none-ask').hidden=!q;
+    shelf.classList.toggle('featured',!q&&view==='all');
+    shelf.hidden=n>0&&!local;daily.hidden=dh.hidden=n===local;
   }
-  var was=new URLSearchParams(location.search).get('q');
-  if(was){find.value=was.slice(0,80);run()}
-  find.addEventListener('input',function(){
+  function select(value){
+    // Recent is a single chronological shelf, including external puzzles.
+    if(value==='recent'){
+      var focused=document.activeElement;
+      recent.slice().reverse().forEach(function(id){
+        var item=entries.find(function(entry){return entry.id===id});
+        if(item)shelf.prepend(item.tile);
+      });
+      if(focused!==document.activeElement)focused.focus({preventScroll:true});
+    }else if(view==='recent'){
+      entries.slice().reverse().forEach(function(item){item.group.prepend(item.tile)});
+    }
+    view=value;
     run();
+  }
+  function restore(){
+    var params=new URLSearchParams(location.search),value=params.get('view');
+    find.value=(params.get('q')||'').slice(0,80);
+    select(Array.from(filters.children).some(function(b){return b.value===value})?value:'all');
+  }
+  function browseUrl(){
     var u=new URL(location.href),v=find.value.trim();
     if(v)u.searchParams.set('q',v);else u.searchParams.delete('q');
-    history.replaceState(null,'',u);
+    if(view==='all')u.searchParams.delete('view');else u.searchParams.set('view',view);
+    u.hash='';return u;
+  }
+  function sync(){history.replaceState(null,'',browseUrl())}
+  restore();
+  addEventListener('popstate',restore);
+  addEventListener('storage',function(e){
+    if(!e.key||e.key==='arcade.favorites'||e.key==='arcade.recent'){
+      favorites=read('favorites');recent=read('recent');select(view);
+    }
+  });
+  addEventListener('pageshow',function(e){if(e.persisted)restore()});
+  find.addEventListener('input',function(){run();sync()});
+  filters.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){select(e.target.value);sync()}});
+  function reset(){find.value='';select('all');sync()}
+  document.getElementById('reset').addEventListener('click',function(){reset();find.focus()});
+  document.querySelector('a[href="#dailies"]').addEventListener('click',function(e){
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    find.value='';select('all');
+    var u=browseUrl();u.hash='dailies';
+    if(u.href!==location.href)history.pushState(null,'',u);
+    dh.focus({preventScroll:true});dh.scrollIntoView();
   });
   find.addEventListener('keydown',function(e){
     if(e.key==='Escape'){find.value='';find.dispatchEvent(new Event('input'));find.blur()}
-    if(e.key==='Enter'){var v=cards.filter(function(c){return !c.hidden});if(v.length===1)location.href=v[0].href}
+    if(e.key==='Enter'&&!e.isComposing){var v=entries.filter(function(item){return !item.tile.hidden});if(v.length===1)v[0].link.click()}
   });
   addEventListener('keydown',function(e){
     if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();find.focus()}
