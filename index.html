@@ -205,7 +205,7 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
 </head>
 <body>
 <a class="skip sm" href="#main">Skip to content</a>
-<div class="bar sm" id="bar"><nav><a href="#projects">Projects</a><a href="#work">Hackathons</a><a href="#exonic">Exonic</a><a href="#focus">Research</a><a href="#contact">Contact</a><a href="/games">Games</a><i class="mark" id="mark" aria-hidden="true"></i></nav></div>
+<div class="bar sm" id="bar"><nav><a href="#work">Hackathons</a><a href="#exonic">Exonic</a><a href="#projects">Projects</a><a href="#focus">Research</a><a href="#contact">Contact</a><a href="/games">Games</a><i class="mark" id="mark" aria-hidden="true"></i></nav></div>
 
 <header class="hero" id="top">
   <canvas id="air" aria-hidden="true"></canvas>
@@ -218,27 +218,6 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
 </header>
 
 <main id="main">
-<section id="projects" class="rv" tabindex="-1" aria-labelledby="projects-title">
-  <div class="sh"><h2 id="projects-title">projects</h2><i class="rule"></i></div>
-  <div class="project-grid">
-    <article>
-      <img class="project-art" src="/img/projects/doubletake.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
-      <h3><a class="project-link" href="https://shadow.neekoras.com/" target="_blank" rel="noopener" aria-describedby="doubletake-desc">Doubletake <span aria-hidden="true">↗</span></a></h3>
-      <p id="doubletake-desc">Make one 3D sculpture that shows a different message when you turn it 90°.</p>
-    </article>
-    <article>
-      <img class="project-art" src="/img/projects/threadprint.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
-      <h3><a class="project-link" href="https://t3.neekoras.com/" target="_blank" rel="noopener" aria-describedby="threadprint-desc">Threadprint <span aria-hidden="true">↗</span></a></h3>
-      <p id="threadprint-desc">Turn your T3 Code activity into a year in review, from busy days to favorite models.</p>
-    </article>
-    <article>
-      <img class="project-art" src="/img/projects/arcade.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
-      <h3><a class="project-link" href="/games" aria-describedby="arcade-desc">Arcade <span aria-hidden="true">→</span></a></h3>
-      <p id="arcade-desc">Play games like Celeste, Cuphead and 2048 right in your browser. No installs.</p>
-    </article>
-  </div>
-</section>
-
 <section id="work" class="rv">
   <div class="sh"><h2>hackathons</h2><i class="rule"></i></div>
   <p class="tally">I entered <b data-roll>15+</b> hackathons between December 2025 and March 2026, competed against <b data-roll>3,000+</b> hackers and won <b data-roll class="won">$20,205</b> in cash and credits.</p>
@@ -257,6 +236,27 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
       <p>Drug discovery usually means screening: make a million candidates, test them all, keep what works. Screening does not dent a space of 4<sup>200</sup> sequences, which is more than there are atoms in the observable universe. But a model of a cell is differentiable. You can ask what happens to the gene if base 72 becomes a G and get an exact number back instead of an experiment, so I did not screen for a sequence, I wrote one: take the gradient, step, repeat, the way directed evolution works in a lab but at a generation per microsecond. The catch is that a single model will cheerfully call gibberish the strongest enhancer ever built, the same blind spot that makes a sticker turn a stop sign into a speed limit, so every candidate had to survive a committee of models rather than please one.</p>
       <p><a href="https://www.exonic.ai/tournament" target="_blank" rel="noopener">See the tournament at exonic.ai</a></p>
     </div>
+  </div>
+</section>
+
+<section id="projects" class="rv" tabindex="-1" aria-labelledby="projects-title">
+  <div class="sh"><h2 id="projects-title">projects</h2><i class="rule"></i></div>
+  <div class="project-grid">
+    <article>
+      <img class="project-art" src="/img/projects/doubletake.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="https://shadow.neekoras.com/" target="_blank" rel="noopener" aria-describedby="doubletake-desc">Doubletake <span aria-hidden="true">↗</span></a></h3>
+      <p id="doubletake-desc">Make one 3D sculpture that shows a different message when you turn it 90°.</p>
+    </article>
+    <article>
+      <img class="project-art" src="/img/projects/threadprint.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="https://t3.neekoras.com/" target="_blank" rel="noopener" aria-describedby="threadprint-desc">Threadprint <span aria-hidden="true">↗</span></a></h3>
+      <p id="threadprint-desc">Turn your T3 Code activity into a year in review, from busy days to favorite models.</p>
+    </article>
+    <article>
+      <img class="project-art" src="/img/projects/arcade.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
+      <h3><a class="project-link" href="/games" aria-describedby="arcade-desc">Arcade <span aria-hidden="true">→</span></a></h3>
+      <p id="arcade-desc">Play games like Celeste, Cuphead and 2048 right in your browser. No installs.</p>
+    </article>
   </div>
 </section>
 
@@ -427,8 +427,9 @@ function goRow(i) {
   const link = (u) => () => window.open(u, "_blank", "noopener");
   const ITEMS = [
     { g: "Go to", l: "Top", h: "Section", run: go("#top") },
-    { g: "Go to", l: "Projects", h: "Section", run: () => $('#bar a[href="#projects"]').click() },
-    ...[["Hackathons", "#work"], ["Exonic", "#exonic"], ["Research", "#focus"], ["Contact", "#contact"]].map(([l, s]) => ({ g: "Go to", l, h: "Section", run: go(s) })),
+    ...Array.from(document.querySelectorAll('#bar nav a[href^="#"]'), (a) => ({
+      g: "Go to", l: a.textContent, h: "Section", run: a.hash === "#projects" ? () => a.click() : go(a.hash)
+    })),
     ...Array.from(document.querySelectorAll("#projects .project-link"), (a) => ({
       g: "Projects", l: a.firstChild.textContent.trim(), h: a.origin === location.origin ? a.pathname : a.hostname,
       kw: document.getElementById(a.getAttribute("aria-describedby")).textContent, run: () => a.click()
