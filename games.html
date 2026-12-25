@@ -87,13 +87,6 @@ h1,h2{text-wrap:balance}
   .filters [value=favorites]{margin-left:0}
   .find input{font-size:16px}
 }
-@media(max-width:560px){
-  .filters{display:grid;grid-template-columns:repeat(4,auto);column-gap:10px}
-  .filters button{justify-self:start}
-  .filters [value=controller]{grid-column:1/3;grid-row:2}
-  .filters [value=favorites]{grid-column:3;grid-row:2}
-  .filters [value=recent]{grid-column:4;grid-row:2}
-}
 /* the shelf */
 .shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(22px,2.6vw,40px) clamp(14px,1.8vw,26px);padding-bottom:clamp(72px,10vw,140px)}
 .g{display:flex;flex-direction:column;gap:12px;min-width:0;animation:drop .5s var(--out) both;animation-delay:calc(min(var(--i,0),8)*35ms)}
@@ -213,11 +206,8 @@ h1,h2{text-wrap:balance}
 
 <main id="main">
 <div class="wrap filters" id="filters" role="group" aria-label="Browse games" hidden>
-  <button value="all">All</button>
-  <button value="touch">Touch</button>
   <button value="keyboard">Keyboard</button>
   <button value="mouse">Mouse</button>
-  <button value="controller">Controller</button>
   <button value="favorites">Favorites</button>
   <button value="recent">Recent</button>
 </div>
@@ -225,7 +215,7 @@ h1,h2{text-wrap:balance}
 <div class="wrap shelf" id="shelf">
   <a class="g" href="/games/celeste/" style="--c:#e2302f" data-n="celeste precision platformer">
     <span class="art px pad"><img src="/img/games/celeste.png" alt="" width="400" height="400" decoding="async" fetchpriority="high"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Celeste</b><span class="sub">Precision platformer, keyboard &amp; controller</span></span>
+    <span class="lbl"><b translate="no">Celeste</b><span class="sub">Precision platformer, keyboard</span></span>
   </a>
   <a class="g" href="/games/cuphead/" style="--c:#ffd011" data-n="cuphead run-and-gun">
     <span class="art"><img src="/img/games/cuphead.png?v=2" alt="" width="400" height="400" decoding="async"><span class="play sm">Play</span></span>
@@ -233,7 +223,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/hollow-knight/" style="--c:#7fa3b3" data-n="hollow knight platformer">
     <span class="art"><img src="/img/games/hollow-knight.png?v=2" alt="" width="400" height="400" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Hollow Knight</b><span class="sub">Platformer, keyboard &amp; mouse</span></span>
+    <span class="lbl"><b translate="no">Hollow Knight</b><span class="sub">Platformer, keyboard</span></span>
   </a>
   <a class="g" href="/games/silksong/" style="--c:#d24a35" data-n="silksong platformer">
     <span class="art"><img src="/img/games/silksong.png?v=1" alt="" width="400" height="400" decoding="async"><span class="play sm">Play</span></span>
@@ -245,7 +235,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/pokerogue/" style="--c:#9675ba" data-n="pokerogue roguelite">
     <span class="art px"><img src="/img/games/pokerogue.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">PokeRogue</b><span class="sub">Roguelite, keyboard, controller &amp; touch on supported devices</span></span>
+    <span class="lbl"><b translate="no">PokeRogue</b><span class="sub">Roguelite, keyboard</span></span>
   </a>
   <a class="g" href="/games/clustertruck/" style="--c:#e0912f" data-n="clustertruck platformer">
     <span class="art"><img src="/img/games/clustertruck.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -253,7 +243,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/omori/" style="--c:#c9d1dc" data-n="omori rpg">
     <span class="art"><img src="/img/games/omori.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">OMORI</b><span class="sub">RPG, keyboard, mouse &amp; touch</span></span>
+    <span class="lbl"><b translate="no">OMORI</b><span class="sub">RPG, keyboard</span></span>
   </a>
   <a class="g" href="/games/ultrakill/" style="--c:#e3200f" data-n="ultrakill fps">
     <span class="art"><img src="/img/games/ultrakill.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -273,7 +263,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/deltarune/" style="--c:#8f9bb0" data-n="deltarune rpg">
     <span class="art"><img src="/img/games/deltarune.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Deltarune</b><span class="sub">RPG, keyboard &amp; touch</span></span>
+    <span class="lbl"><b translate="no">Deltarune</b><span class="sub">RPG, keyboard</span></span>
   </a>
   <a class="g" href="/games/undertale/" style="--c:#e23a3a" data-n="undertale rpg">
     <span class="art px"><img src="/img/games/undertale.svg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -285,11 +275,11 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/cut-the-rope/" style="--c:#6db33c" data-n="cut the rope dx puzzle">
     <span class="art fit"><img src="/img/games/cut-the-rope.svg" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Cut the Rope DX</b><span class="sub">Puzzle, mouse &amp; touch</span></span>
+    <span class="lbl"><b translate="no">Cut the Rope DX</b><span class="sub">Puzzle, mouse</span></span>
   </a>
   <a class="g" href="/games/tabs/" style="--c:#3ec1d3" data-n="tabs totally accurate battle simulator">
     <span class="art"><img src="/img/games/tabs.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">TABS</b><span class="sub">Battle sim, mouse &amp; keyboard</span></span>
+    <span class="lbl"><b translate="no">TABS</b><span class="sub">Battle sim, keyboard &amp; mouse</span></span>
   </a>
   <a class="g" href="/games/20-minutes/" style="--c:#c2407a" data-n="20 minutes till dawn survival roguelite">
     <span class="art"><img src="/img/games/20-minutes.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -297,7 +287,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/inscryption/" style="--c:#c98a3e" data-n="inscryption card game deckbuilder">
     <span class="art"><img src="/img/games/inscryption.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Inscryption</b><span class="sub">Card game, mouse</span></span>
+    <span class="lbl"><b translate="no">Inscryption</b><span class="sub">Card game, keyboard &amp; mouse</span></span>
   </a>
   <a class="g" href="/games/getting-over-it/" style="--c:#d9a83a" data-n="getting over it with bennett foddy climbing">
     <span class="art"><img src="/img/games/getting-over-it.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -305,7 +295,7 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/cat-goes-fishing/" style="--c:#4fb3e8" data-n="cat goes fishing fishing casual">
     <span class="art"><img src="/img/games/cat-goes-fishing.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Cat Goes Fishing</b><span class="sub">Fishing, mouse</span></span>
+    <span class="lbl"><b translate="no">Cat Goes Fishing</b><span class="sub">Fishing, keyboard &amp; mouse</span></span>
   </a>
   <a class="g" href="/games/shell-shockers/" style="--c:#f2b230" data-n="shell shockers egg shooter fps multiplayer online">
     <span class="art"><img src="/img/games/shell-shockers.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -317,12 +307,12 @@ h1,h2{text-wrap:balance}
   </a>
   <a class="g" href="/games/retro-bowl/" style="--c:#2f7d4f" data-n="retro bowl football american sports manager nfl">
     <span class="art"><img src="/img/games/retro-bowl.png?v=2" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">Retro Bowl</b><span class="sub">Football manager, mouse &amp; touch</span></span>
+    <span class="lbl"><b translate="no">Retro Bowl</b><span class="sub">Football manager, keyboard &amp; mouse</span></span>
   </a>
   <!-- 2048 and Pac-Man always stay last. Add new games above this line. -->
   <a class="g" href="/games/2048/" style="--c:#edc22e" data-n="2048 puzzle">
     <span class="art"><img src="/img/games/2048.png?v=3" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
-    <span class="lbl"><b translate="no">2048</b><span class="sub">Puzzle, keyboard &amp; touch</span></span>
+    <span class="lbl"><b translate="no">2048</b><span class="sub">Puzzle, keyboard</span></span>
   </a>
   <a class="g" href="/games/pacman/" style="--c:#ffd21f" data-n="pac-man maze">
     <span class="art"><img src="/img/games/pacman.png" alt="" width="400" height="400" loading="lazy" decoding="async"><span class="play sm">Play</span></span>
@@ -528,7 +518,6 @@ h1,h2{text-wrap:balance}
     c.addEventListener('click',function(){remember(id)});
     c.addEventListener('auxclick',function(e){if(e.button===1)remember(id)});
     var keywords=[title,c.dataset.n,controls];
-    if(controls.includes('touch'))keywords.push('mobile','phone');
     return {id:id,link:c,tile:tile,star:star,group:tile.parentNode,controls:controls,
       text:keywords.map(normalize).join(' ')};
   });
@@ -602,7 +591,7 @@ h1,h2{text-wrap:balance}
   });
   addEventListener('pageshow',function(e){if(e.persisted)restore()});
   find.addEventListener('input',function(){run();sync()});
-  filters.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){select(e.target.value);sync()}});
+  filters.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){select(view===e.target.value?'all':e.target.value);sync()}});
   function reset(){find.value='';select('all');sync()}
   document.getElementById('reset').addEventListener('click',function(){reset();find.focus()});
   document.querySelector('a[href="#dailies"]').addEventListener('click',function(e){
