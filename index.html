@@ -110,7 +110,7 @@ section{padding:clamp(72px,12vh,128px) var(--pad) 0}
 .in .rule{transform:scaleX(1)}
 
 /* projects */
-.project-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:20px}
+.project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:20px}
 .project-grid details{min-width:0;align-self:start;border-bottom:1px solid var(--edge);transition:border-color .2s}
 .project-grid summary{display:block;list-style:none;cursor:pointer;padding-bottom:15px;color:var(--soft)}
 .project-grid summary::-webkit-details-marker{display:none}
@@ -127,13 +127,8 @@ section{padding:clamp(72px,12vh,128px) var(--pad) 0}
 .project-link [aria-hidden]{font-size:20px;line-height:1}
 .project-link:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .project-grid :is(summary,a):focus-visible{outline:2px solid var(--glow);outline-offset:4px;border-radius:8px}
-.project-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 16px;margin-top:auto}
-.project-actions .project-link{gap:6px}
-.quick-play{position:relative;display:inline-flex;align-items:center;min-height:48px;font-weight:500;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:4px}
-.quick-play:hover{color:var(--tint);text-decoration-color:currentColor}
 .project-grid details:is(:hover,:focus-within,[open]){border-bottom-color:var(--glow)}
 #projects:focus{outline:none}
-@media (max-width:1100px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){
   .project-grid{grid-template-columns:1fr;gap:26px}
 }
@@ -294,18 +289,6 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
       <p id="threadprint-desc">I wrote a Python tool that reads T3 Code’s local SQLite database and builds a timeline for each conversation. It counts prompts separately from the runs they trigger, so one request that starts several agents still counts as one prompt. You can explore your busiest hours and longest streaks without uploading your chat history.</p>
       <a class="project-link" href="https://t3.neekoras.com/" target="_blank" rel="noopener" aria-describedby="threadprint-desc">Open Threadprint<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
     </details>
-    <details>
-      <summary>
-        <img class="project-art" src="/img/projects/arcade.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
-        <span class="project-title">Arcade</span>
-        The arcade brings 26 games and daily puzzles into one library. I built the loaders that get even multi-gigabyte games running in a browser.
-      </summary>
-      <p id="arcade-desc">Cuphead’s 2.1 GB data file alone spans 103 chunks. Starting every download at once left connections idle long enough to drop. I limited the loader to six parallel downloads, added retries for individual chunks and cached the assembled file in the browser so returning players can skip the download.</p>
-      <div class="project-actions">
-        <a class="project-link" href="/games" aria-describedby="arcade-desc">Browse the arcade <span aria-hidden="true">→</span></a>
-        <a class="quick-play" href="/games/2048/">Play 2048</a>
-      </div>
-    </details>
   </div>
 </section>
 
@@ -436,57 +419,6 @@ document.querySelectorAll(".rv").forEach((el) => io.observe(el));
 // the lake scene behind the hero lives in /scene.js
 if (window.lakeScene) lakeScene({ canvas: $("#air"), host: $("#top"), name: $("#top h1"), count: $("#until"), reduce });
 
-// Remember the departure point on this history entry, without adding a Back step.
-(() => {
-  const projects = $("#projects");
-  const controls = "a, button, summary, [tabindex]";
-  projects.addEventListener("click", (e) => {
-    const link = e.target.closest("a");
-    if (!link || link.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    // A command invokes click() after closing the menu. Preserve its original focus,
-    // not the offscreen card the command uses to navigate.
-    const from = e.isTrusted ? link : document.activeElement;
-    if (!from.matches(controls)) return;
-    const group = from.closest("[id]");
-    if (!group) return;
-    const index = [...group.querySelectorAll(controls)].indexOf(from);
-    const expanded = [...projects.querySelectorAll("details")].map(card => card.open);
-    history.replaceState({ ...history.state, projectReturn: { id: group.id, index, y: scrollY, expanded } }, "");
-    history.scrollRestoration = "manual";
-  });
-  // Restore as soon as the cards exist. A late fragment jump at load can undo
-  // that scroll, so recheck on pageshow unless the visitor has already moved on.
-  let interacted = false;
-  for (const type of ["pointerdown", "keydown", "wheel"]) {
-    addEventListener(type, () => { interacted = true; }, { once: true, passive: true });
-  }
-  function restore(e) {
-    if (!history.state?.projectReturn) return;
-    const { projectReturn: { id, index, y, expanded }, ...rest } = history.state;
-    if (e.type === "pageshow") {
-      history.replaceState(rest, "");
-      history.scrollRestoration = "auto";
-      if (e.persisted) interacted = false;
-    }
-    if (!e.persisted && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
-    const group = document.getElementById(id);
-    const target = index === -1 ? group : group?.querySelectorAll(controls)[index];
-    if (!target || target.closest("[inert]")) return;
-    const url = location.href;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (interacted || location.href !== url || ![document.body, projects, target].includes(document.activeElement)) return;
-      projects.querySelectorAll("details").forEach((card, i) => { card.open = !!expanded?.[i]; });
-      scrollTo({ top: y, behavior: "instant" });
-      target.focus({ preventScroll: true });
-      if (target.closest("#bar") || target === projects) return;
-      const rect = target.getBoundingClientRect();
-      if (rect.top < $("#bar").offsetHeight || rect.bottom > innerHeight) target.scrollIntoView({ block: "center", behavior: "instant" });
-    }));
-  }
-  addEventListener("DOMContentLoaded", restore);
-  addEventListener("pageshow", restore);
-})();
-
 // scroll to a hackathon row; main rows open, minor rows flash
 function goRow(i) {
   const tr = document.querySelectorAll("#rows .tr")[i], btn = tr.querySelector("button.row");
@@ -532,9 +464,10 @@ function goRow(i) {
     })),
     ...Array.from(document.querySelectorAll("#projects .project-link"), (a) => ({
       g: "Projects", l: a.closest("details").querySelector(".project-title").textContent, h: a.origin === location.origin ? a.pathname : a.hostname,
-      kw: a.pathname === "/games" ? "browse play games browser touch daily puzzles " + $("#arcade-desc").textContent : a.closest("details").textContent, run: () => a.click()
+      kw: a.closest("details").textContent, run: () => a.click()
     })),
-    { g: "Projects", l: "Play 2048", h: "Game", kw: "arcade games swipe arrow keys merge matching tiles", run: () => $("#projects .quick-play").click() },
+    { g: "Games", l: "Arcade", h: "/games", kw: "browse play browser daily puzzles", run: () => $('#bar a[href="/games"]').click() },
+    { g: "Games", l: "Play 2048", h: "Game", kw: "arcade games swipe arrow keys merge matching tiles", run: () => location.assign("/games/2048/") },
     ...WORK.map((w, i) => ({ g: "Hackathons", l: w.t, h: w.minor ? "Event page ↗" : w.r, kw: [w.k, w.hl, w.d].join(" "), run: w.minor ? link(w.u) : () => goRow(i) })),
     { g: "Links", l: "Email me", h: "nickylin211@gmail.com", kw: "contact mail reach get in touch", run: () => (location.href = "mailto:nickylin211@gmail.com") },
     { g: "Links", l: "GitHub", h: "Neekoras ↗", run: link("https://github.com/Neekoras") },
