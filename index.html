@@ -271,36 +271,36 @@ a.row{color:inherit}.tr.minor .plus{transition:transform .3s var(--out)}@media (
       <summary>
         <img class="project-art" src="/img/projects/kiwi.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
         <span class="project-title">Kiwi</span>
-        A school assistant that texts you first.
+        I built a school assistant that works over text. Students can ask what’s due or get a heads-up when a grade changes.
       </summary>
-      <p id="kiwi-desc">Kiwi checks Canvas, email and your calendar for deadlines and new grades. Text “What’s due tomorrow?” to get a list in Messages, then ask Kiwi to remind you after school.</p>
+      <p id="kiwi-desc">The tricky part was deciding when to stay quiet. A due date in Canvas might belong to a quiz, an in-class activity or homework someone already turned in. I wrote the reminder logic in TypeScript to check the assignment type, submission status and whether the student can still turn it in before sending a text.</p>
       <a class="project-link" href="https://trykiwi.org/" target="_blank" rel="noopener" aria-describedby="kiwi-desc">Try Kiwi<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
     </details>
     <details>
       <summary>
         <img class="project-art" src="/img/projects/doubletake.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
         <span class="project-title">Doubletake</span>
-        One sculpture, two silhouettes.
+        Turn a sculpture 90° and YES becomes NO. Doubletake lets you design that illusion in your browser.
       </summary>
-      <p id="doubletake-desc">From the front it says YES. Turn it 90° and it says NO. Doubletake builds a 3D model from the space where two outlines overlap. You can pair words, drawings or photo cutouts and export the result for 3D printing.</p>
+      <p id="doubletake-desc">The letters are the shape of the sculpture itself. I turned each outline into a solid, rotated one 90° and kept only the volume they share. The same geometry works for sketches and photo cutouts, so you can combine a drawing with a word, inspect both views and export an STL for 3D printing.</p>
       <a class="project-link" href="https://shadow.neekoras.com/" target="_blank" rel="noopener" aria-describedby="doubletake-desc">Try Doubletake<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
     </details>
     <details>
       <summary>
         <img class="project-art" src="/img/projects/threadprint.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
         <span class="project-title">Threadprint</span>
-        Your year in T3 Code, told through your prompts.
+        Threadprint turns a year of coding in T3 Code into an interactive story. The entire recap runs offline.
       </summary>
-      <p id="threadprint-desc">Threadprint turns your coding sessions into a visual recap of when you worked, from your busiest hour to your longest streak. Play the demo with fictional data or build a private recap offline.</p>
+      <p id="threadprint-desc">I wrote a Python tool that reads T3 Code’s local SQLite database and builds a timeline for each conversation. It counts prompts separately from the runs they trigger, so one request that starts several agents still counts as one prompt. You can explore your busiest hours and longest streaks without uploading your chat history.</p>
       <a class="project-link" href="https://t3.neekoras.com/" target="_blank" rel="noopener" aria-describedby="threadprint-desc">Open Threadprint<span class="sr"> (opens in a new tab)</span><span aria-hidden="true">↗</span></a>
     </details>
     <details>
       <summary>
         <img class="project-art" src="/img/projects/arcade.webp" width="800" height="480" loading="lazy" decoding="async" alt="">
         <span class="project-title">Arcade</span>
-        A collection of browser games and daily puzzles.
+        The arcade brings 26 games and daily puzzles into one library. I built the loaders that get even multi-gigabyte games running in a browser.
       </summary>
-      <p id="arcade-desc">Find a game that works with your keyboard or mouse, star your favorites and pick up where you left off in Recent. For a quick round of 2048, swipe or use the arrow keys to merge matching tiles.</p>
+      <p id="arcade-desc">Cuphead’s 2.1 GB data file alone spans 103 chunks. Starting every download at once left connections idle long enough to drop. I limited the loader to six parallel downloads, added retries for individual chunks and cached the assembled file in the browser so returning players can skip the download.</p>
       <div class="project-actions">
         <a class="project-link" href="/games" aria-describedby="arcade-desc">Browse the arcade <span aria-hidden="true">→</span></a>
         <a class="quick-play" href="/games/2048/">Play 2048</a>
@@ -532,9 +532,9 @@ function goRow(i) {
     })),
     ...Array.from(document.querySelectorAll("#projects .project-link"), (a) => ({
       g: "Projects", l: a.closest("details").querySelector(".project-title").textContent, h: a.origin === location.origin ? a.pathname : a.hostname,
-      kw: a.pathname === "/games" ? "browse play games browser touch daily puzzles" : a.closest("details").textContent, run: () => a.click()
+      kw: a.pathname === "/games" ? "browse play games browser touch daily puzzles " + $("#arcade-desc").textContent : a.closest("details").textContent, run: () => a.click()
     })),
-    { g: "Projects", l: "Play 2048", h: "Game", kw: "arcade games " + $("#arcade-desc").textContent, run: () => $("#projects .quick-play").click() },
+    { g: "Projects", l: "Play 2048", h: "Game", kw: "arcade games swipe arrow keys merge matching tiles", run: () => $("#projects .quick-play").click() },
     ...WORK.map((w, i) => ({ g: "Hackathons", l: w.t, h: w.minor ? "Event page ↗" : w.r, kw: [w.k, w.hl, w.d].join(" "), run: w.minor ? link(w.u) : () => goRow(i) })),
     { g: "Links", l: "Email me", h: "nickylin211@gmail.com", kw: "contact mail reach get in touch", run: () => (location.href = "mailto:nickylin211@gmail.com") },
     { g: "Links", l: "GitHub", h: "Neekoras ↗", run: link("https://github.com/Neekoras") },
